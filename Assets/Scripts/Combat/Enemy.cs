@@ -40,6 +40,33 @@ namespace DeckBound.Combat
             };
         }
 
+        private SpriteRenderer spriteRenderer;
+        private Vector3 baseScale;
+        private Color baseColor;
+        private bool visualsSaved;
+
+        // Pune inamicul luptei curente din run: nume, HP, mutari si cum arata.
+        public void ApplyEncounter(Encounter encounter)
+        {
+            if (encounter == null) return;
+
+            displayName = encounter.enemyName;
+            maxHp = Mathf.Max(1, encounter.maxHp);
+            keepArmorBetweenTurns = encounter.keepArmorBetweenTurns;
+            if (encounter.moves != null && encounter.moves.Count > 0) moves = new List<EnemyMove>(encounter.moves);
+
+            // Pana avem sprite-uri pentru fiecare inamic: acelasi sprite, colorat si marit.
+            if (!visualsSaved)
+            {
+                spriteRenderer = GetComponent<SpriteRenderer>();
+                baseScale = transform.localScale;
+                baseColor = spriteRenderer != null ? spriteRenderer.color : Color.white;
+                visualsSaved = true;
+            }
+            transform.localScale = baseScale * encounter.scale;
+            if (spriteRenderer != null) spriteRenderer.color = baseColor * encounter.tint;
+        }
+
         public override void ResetForCombat()
         {
             moveIndex = 0;

@@ -74,10 +74,16 @@ namespace DeckBound.Combat
             log.Clear();
             TurnNumber = 0;
 
+            // Pornit direct din SampleScene (fara meniu): incepem un run cu eroul din scena.
+            if (!RunState.Active) RunState.StartNew(HeroSelection.Selected);
+            RunState.SetDeckIfEmpty(ChooseStartingDeck());
+            enemy.ApplyEncounter(RunState.CurrentFight);
+
             hero.ResetForCombat();
             enemy.ResetForCombat();
+            if (RunState.HeroHp > 0) hero.SetCurrentHp(RunState.HeroHp);
 
-            var deckData = ChooseStartingDeck();
+            var deckData = new List<CardData>(RunState.Deck);
             Deck = new DeckManager(deckData);
 
             var selected = HeroSelection.Selected;
@@ -85,7 +91,7 @@ namespace DeckBound.Combat
             Mana = UsesMana ? Mathf.Min(startingMana, maxMana) : 0;
             Deck.OnReshuffled += () => AddLog("Discard pile shuffled into the draw pile.");
 
-            AddLog($"Combat starts: {hero.DisplayName} vs {enemy.DisplayName}.");
+            AddLog($"Fight {RunState.FightIndex + 1}/{RunState.FightCount}: {hero.DisplayName} vs {enemy.DisplayName}.");
             StartPlayerTurn();
         }
 

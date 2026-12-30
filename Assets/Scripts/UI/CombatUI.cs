@@ -57,6 +57,9 @@ namespace DeckBound.UI
         [Header("Log (optional)")]
         [SerializeField] private TMP_Text logText;
 
+        // Folosit de ecranul de recompensa, ca sa arate cartile la fel ca in mana.
+        public CardView CardPrefab => cardPrefab;
+
         private readonly List<CardView> cardViews = new List<CardView>();
         private readonly List<CardView> activeViews = new List<CardView>();
 
@@ -110,8 +113,9 @@ namespace DeckBound.UI
             RefreshIntent();
 
             if (endTurnButton != null) endTurnButton.interactable = playerTurn;
-            if (victoryPanel != null) victoryPanel.SetActive(combat.State == CombatState.Victory);
-            if (defeatPanel != null) defeatPanel.SetActive(combat.State == CombatState.Defeat);
+            // In run, finalul de lupta il arata RunCombatScreens (recompensa / ecran de final), nu panourile vechi.
+            if (victoryPanel != null) victoryPanel.SetActive(!RunState.Active && combat.State == CombatState.Victory);
+            if (defeatPanel != null) defeatPanel.SetActive(!RunState.Active && combat.State == CombatState.Defeat);
 
             if (logText != null) logText.text = string.Join("\n", combat.Log);
         }

@@ -27,3 +27,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cf83c81292884901a9537862e833f53e, type: 2}
   - {fileID: 11400000, guid: ebe89ce3e49046bebb459319ac55338a, type: 2}
   usesMana: 1
+  rewardPool:
+  - {fileID: 11400000, guid: e79c0ed9b8bd4686a98b351c8112c3cd, type: 2}
+  - {fileID: 11400000, guid: afd1159025344e988012862bf5644d73, type: 2}
+  - {fileID: 11400000, guid: 43d504ae4b8745d994bfb95d1cea751a, type: 2}
+  - {fileID: 11400000, guid: ebe89ce3e49046bebb459319ac55338a, type: 2}
+  - {fileID: 11400000, guid: cf83c81292884901a9537862e833f53e, type: 2}

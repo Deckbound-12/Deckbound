@@ -17,5 +17,9 @@ namespace DeckBound.Combat
         public List<CardData> startingDeck = new List<CardData>();
         [Tooltip("Eroul foloseste mana (Wizard): apare contorul de mana si merge pasiva Arcane Battery.")]
         public bool usesMana;
+
+        [Header("Run")]
+        [Tooltip("Cartile care pot aparea ca recompensa dupa o victorie (se aleg 3 diferite). Daca e gol, se aleg din pachetul de start.")]
+        public List<CardData> rewardPool = new List<CardData>();
     }
 }

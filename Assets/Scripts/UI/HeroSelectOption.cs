@@ -34,7 +34,7 @@ namespace DeckBound.UI
 
         private void Select()
         {
-            HeroSelection.Selected = hero;
+            RunState.StartNew(hero); // run nou: 3 lupte, HP si pachet pastrate intre ele
             SceneManager.LoadScene(combatScene);
         }
     }

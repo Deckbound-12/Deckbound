@@ -40,6 +40,13 @@ namespace DeckBound.Combat
             ResetForCombat();
         }
 
+        // Run-ul pastreaza HP-ul intre lupte: dupa ResetForCombat, CombatManager pune HP-ul salvat.
+        public void SetCurrentHp(int value)
+        {
+            CurrentHp = Mathf.Clamp(value, 1, maxHp);
+            OnChanged?.Invoke();
+        }
+
         public virtual void ResetForCombat()
         {
             CurrentHp = maxHp;
