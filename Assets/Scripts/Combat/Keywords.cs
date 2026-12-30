@@ -11,7 +11,14 @@ namespace DeckBound.Combat
         {
             public string Id;
             public string Title;
-            public string Description;
+            // Daca Describe e setat, textul se calculeaza la fiecare afisare (ex. procentul depinde de dificultate).
+            public System.Func<string> Describe;
+            private string description;
+            public string Description
+            {
+                get => Describe != null ? Describe() : description;
+                set => description = value;
+            }
         }
 
         public const string HighlightColor = "#E8B44A";
@@ -40,13 +47,13 @@ namespace DeckBound.Combat
             {
                 Id = "focus",
                 Title = "Focus",
-                Description = "Your next attack deals bonus damage equal to your Focus, and that whole hit deals 50% more damage. Focus stacks up between turns and is used up by that attack.",
+                Describe = () => $"Your next attack deals bonus damage equal to your Focus, and that whole hit deals {Difficulty.BonusPercent}% more damage. Focus stacks up between turns and is used up by that attack.",
             },
             new Keyword
             {
                 Id = "vulnerable",
                 Title = "Vulnerable",
-                Description = "Takes 50% more damage from attacks. Lasts for the given number of turns.",
+                Describe = () => $"Takes {Difficulty.BonusPercent}% more damage from attacks. Lasts for the given number of turns.",
             },
             new Keyword
             {

@@ -25,6 +25,8 @@ namespace DeckBound.UI
             combat.OnCombatEnded += HandleCombatEnded;
             encounter = RunState.CurrentOrDefaultEncounter(); // il tinem minte: dupa victorie RunState il sterge
             CreateBanner();
+            var relics = RelicBar.Create(canvas);
+            if (relics != null) relics.SetAsFirstSibling(); // Hand ramane ultimul copil al Canvas-ului
         }
 
         private void OnDestroy()
@@ -61,7 +63,38 @@ namespace DeckBound.UI
 
             if (result == CombatState.Defeat) ShowEnd(false);
             else if (encounter.isBoss) ShowEnd(true);
+            else if (encounter.isElite) ShowRelicChoice();
             else ShowReward();
+        }
+
+        // Elite: intai alegi o relicva (1 din 3), apoi cartea rara.
+        private void ShowRelicChoice()
+        {
+            var options = Relics.Roll();
+            if (options.Count == 0) { ShowReward(); return; } // ai deja toate relicvele
+
+            var overlay = RunUI.CreateOverlay("RelicReward", canvas, new Color(0f, 0f, 0f, 0.88f));
+            RunUI.CreateTitle(overlay, "Elite Defeated!", 420, RunUI.Gold);
+            RunUI.CreateText(overlay, "Claim a relic. Its power lasts for the whole run.", 34, RunUI.Bone, new Vector2(0, 330), new Vector2(1400, 60));
+
+            const float spacing = 480f;
+            float startX = -(options.Count - 1) * spacing / 2f;
+            for (int i = 0; i < options.Count; i++)
+            {
+                var info = options[i];
+                RelicBar.CreateOption(overlay, info, new Vector2(startX + i * spacing, 0f), () =>
+                {
+                    RunState.AddRelic(info.id);
+                    Destroy(overlay.gameObject);
+                    ShowReward();
+                });
+            }
+
+            RunUI.CreateButton(overlay, "Skip", new Vector2(0, -400), () =>
+            {
+                Destroy(overlay.gameObject);
+                ShowReward();
+            });
         }
 
         // Victorie: alegi o carte (elitele dau carti rare) sau sari peste, apoi inapoi pe harta.

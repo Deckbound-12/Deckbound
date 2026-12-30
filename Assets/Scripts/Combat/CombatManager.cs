@@ -57,6 +57,12 @@ namespace DeckBound.Combat
         private readonly List<Combatant> party = new List<Combatant>();
         private int currentMaxMana;
 
+        // Starea pasivelor, cate o valoare pentru fiecare erou din party (acelasi index ca Party).
+        private bool[] playedAttackThisTurn = new bool[0]; // Patience
+        private int[] frenzyHits = new int[0];              // Frenzy: lovituri primite
+        private bool[] frenzyReady = new bool[0];           // Frenzy: urmatoarea carte costa mai putin
+        private bool firstCardPlayed;                       // relicva Cracked Mirror
+
         public Combatant Hero => hero;
         // Locul eroului din scena inainte de asezarea party-ului; barele de HP se aliniaza fata de el.
         public Vector3 PartyOrigin { get; private set; }
@@ -112,6 +118,11 @@ namespace DeckBound.Combat
             enemy.ApplyEncounter(RunState.CurrentOrDefaultEncounter());
             enemy.ResetForCombat();
 
+            playedAttackThisTurn = new bool[party.Count];
+            frenzyHits = new int[party.Count];
+            frenzyReady = new bool[party.Count];
+            firstCardPlayed = false;
+
             var cards = new List<Card>();
             foreach (var rc in RunState.Deck)
                 cards.Add(new Card(rc.data, party[Mathf.Clamp(rc.owner, 0, party.Count - 1)]));
@@ -120,10 +131,12 @@ namespace DeckBound.Combat
             bool heroUsesMana = RunState.Party.Exists(m => m.hero != null && m.hero.usesMana);
             UsesMana = heroUsesMana || RunState.Deck.Exists(c => c.data.manaCost > 0);
             currentMaxMana = maxMana + (arcaneBattery ? RunState.EncountersWon / RunState.EncountersPerMaxMana : 0);
+            if (RunState.HasRelic(RelicId.ManaPrism)) currentMaxMana += 1;
             Mana = UsesMana ? Mathf.Min(startingMana, currentMaxMana) : 0;
             Deck.OnReshuffled += () => AddLog("Discard pile shuffled into the draw pile.");
 
             AddLog($"{PartyNames()} vs {enemy.DisplayName}.");
+            ApplyStartOfCombatEffects();
             StartPlayerTurn();
         }
 
@@ -170,6 +183,80 @@ namespace DeckBound.Combat
             }
         }
 
+        // Relicvele si pasivele care se aplica o singura data, la inceputul luptei.
+        private void ApplyStartOfCombatEffects()
+        {
+            // Contagion: poison-ul ramas pe inamicul ucis in lupta trecuta.
+            if (RunState.CarriedPoison > 0)
+            {
+                enemy.AddPoison(RunState.CarriedPoison);
+                AddLog($"Contagion: {enemy.DisplayName} starts with {RunState.CarriedPoison} Poison.");
+                RunState.CarriedPoison = 0;
+            }
+
+            if (RunState.HasRelic(RelicId.HexSigil))
+            {
+                enemy.AddVulnerable(Relics.HexVulnerable);
+                AddLog($"Hex Sigil: {enemy.DisplayName} is Vulnerable for {enemy.Vulnerable} turns.");
+            }
+
+            if (RunState.HasRelic(RelicId.StillWater))
+            {
+                foreach (var member in party) member.AddFocus(Relics.StillWaterFocus);
+                AddLog($"Still Water: every hero gains {Relics.StillWaterFocus} Focus.");
+            }
+
+            if (UsesMana && RunState.HasRelic(RelicId.ManaPrism))
+            {
+                int gained = GainMana(Relics.PrismMana);
+                if (gained > 0) AddLog($"Mana Prism: gain {gained} Mana.");
+            }
+        }
+
+        // Pasiva eroului de pe pozitia i din party.
+        private HeroPassive PassiveOf(int index)
+        {
+            if (index < 0 || index >= RunState.Party.Count) return HeroPassive.None;
+            var data = RunState.Party[index].hero;
+            return data != null ? data.passive : HeroPassive.None;
+        }
+
+        private HeroPassive PassiveOf(Combatant member) => PassiveOf(party.IndexOf(member));
+
+        private bool PartyHasPassive(HeroPassive passive)
+        {
+            for (int i = 0; i < party.Count; i++)
+                if (PassiveOf(i) == passive && !party[i].IsDead) return true;
+            return false;
+        }
+
+        // Text scurt pentru UI, sub numele eroului (ex. "Frenzy 2/3"). Gol daca nu e nimic de aratat.
+        public string PassiveStatus(Combatant member)
+        {
+            int i = party.IndexOf(member);
+            if (i < 0 || member.IsDead || i >= frenzyHits.Length) return "";
+            switch (PassiveOf(i))
+            {
+                case HeroPassive.Frenzy:
+                    return frenzyReady[i] ? "FRENZY: next card -1 Energy" : $"Frenzy {frenzyHits[i]}/{Passives.FrenzyHitsNeeded}";
+                case HeroPassive.Patience:
+                    return playedAttackThisTurn[i] ? "Patience: attacked" : $"Patience: +{Passives.PatienceFocus} Focus next turn";
+                default:
+                    return "";
+            }
+        }
+
+        // Costul real al cartii acum (dupa relicve si pasive). Cartea arata acest cost.
+        public int EffectiveCost(Card card)
+        {
+            if (card == null) return 0;
+            int cost = card.Cost;
+            if (RunState.HasRelic(RelicId.CrackedMirror) && !firstCardPlayed) cost = 0;
+            int i = party.IndexOf(card.Owner != null ? card.Owner : hero);
+            if (cost > 0 && i >= 0 && i < frenzyReady.Length && frenzyReady[i]) cost -= Passives.FrenzyDiscount;
+            return Mathf.Max(0, cost);
+        }
+
         // Locul eroului i in zig-zag: pozitiile pare jos (in fata), cele impare sus (in spate).
         private Vector3 PartySlot(int index, int count)
         {
@@ -184,11 +271,37 @@ namespace DeckBound.Combat
             State = CombatState.PlayerTurn;
             foreach (var member in party) member.ClearArmor();
             DecayPoison(enemy); // poison-ul aplicat de party scade la inceputul turei
-            Energy = energyPerTurn;
-            if (UsesMana) GainMana(manaPerTurn);
-            Deck.Draw(cardsPerTurn + extraCardsPerAlly * Mathf.Max(0, AliveCount() - 1));
-            PickEnemyTarget();
             AddLog($"— Turn {TurnNumber} —");
+
+            // Patience: eroul care n-a jucat niciun atac tura trecuta primeste Focus.
+            for (int i = 0; i < party.Count; i++)
+            {
+                if (TurnNumber > 1 && PassiveOf(i) == HeroPassive.Patience && !party[i].IsDead && !playedAttackThisTurn[i])
+                {
+                    party[i].AddFocus(Passives.PatienceFocus);
+                    AddLog($"Patience: {party[i].DisplayName} gains {Passives.PatienceFocus} Focus ({party[i].Focus}).");
+                }
+                playedAttackThisTurn[i] = false;
+            }
+
+            Energy = energyPerTurn;
+            int draw = cardsPerTurn + extraCardsPerAlly * Mathf.Max(0, AliveCount() - 1);
+
+            // Relicvele de prima tura.
+            if (TurnNumber == 1)
+            {
+                if (RunState.HasRelic(RelicId.AnchorStone))
+                {
+                    foreach (var member in party) member.GainArmor(Relics.AnchorArmor);
+                    AddLog($"Anchor Stone: every hero gains {Relics.AnchorArmor} Armor.");
+                }
+                if (RunState.HasRelic(RelicId.EmberLantern)) Energy += 1;
+                if (RunState.HasRelic(RelicId.ScoutSatchel)) draw += 2;
+            }
+
+            if (UsesMana) GainMana(manaPerTurn);
+            Deck.Draw(draw);
+            PickEnemyTarget();
             NotifyChanged();
         }
 
@@ -213,7 +326,7 @@ namespace DeckBound.Combat
             return State == CombatState.PlayerTurn
                 && card != null
                 && (card.Owner == null || !card.Owner.IsDead)
-                && Energy >= card.Cost
+                && Energy >= EffectiveCost(card)
                 && Mana >= card.ManaCost
                 && ContainsInHand(card);
         }
@@ -225,22 +338,46 @@ namespace DeckBound.Combat
             var owner = card.Owner != null ? card.Owner : hero;
             var guard = GuardTarget != null && !GuardTarget.IsDead ? GuardTarget : owner;
 
-            Energy -= card.Cost;
+            int ownerIndex = party.IndexOf(owner);
+            int cost = EffectiveCost(card);
+            // Frenzy se consuma doar daca a scazut chiar costul cartii (nu pe o carte de 0).
+            bool usedFrenzy = ownerIndex >= 0 && frenzyReady[ownerIndex] && cost < card.Cost
+                && !(RunState.HasRelic(RelicId.CrackedMirror) && !firstCardPlayed);
+            if (usedFrenzy)
+            {
+                frenzyReady[ownerIndex] = false;
+                AddLog($"Frenzy: {owner.DisplayName}'s {card.Name} costs {cost}.");
+            }
+            // Cracked Mirror se consuma doar pe o carte care chiar costa ceva.
+            if (card.Cost > 0)
+            {
+                if (RunState.HasRelic(RelicId.CrackedMirror) && !firstCardPlayed) AddLog($"Cracked Mirror: {card.Name} costs 0.");
+                firstCardPlayed = true;
+            }
+
+            Energy -= cost;
             Mana -= card.ManaCost;
+
+            // Patience: atacul jucat de erou anuleaza Focus-ul gratuit de tura viitoare.
+            if (ownerIndex >= 0 && (card.Damage > 0 || card.Data.type == CardType.Attack))
+                playedAttackThisTurn[ownerIndex] = true;
 
             if (card.Damage > 0)
             {
                 // Focus-ul acumulat de eroul cartii se adauga la acest atac si se consuma.
                 int focus = owner.ConsumeFocus();
-                int damage = card.Damage + focus;
-                if (focus > 0) damage = Mathf.FloorToInt(damage * focusReleaseMultiplier);
+                int baseDamage = card.Damage + (RunState.HasRelic(RelicId.CruelWhetstone) ? Relics.WhetstoneDamage : 0);
+                int damage = baseDamage + focus;
+                float focusMultiplier = Difficulty.FocusMultiplier(focusReleaseMultiplier); // Hard: x1.25
+                if (focus > 0) damage = Mathf.FloorToInt(damage * focusMultiplier);
                 int hpLoss = enemy.TakeDamage(damage);
-                string bonus = focus > 0 ? $" (+{focus} Focus, x{focusReleaseMultiplier})" : "";
+                string bonus = focus > 0 ? $" (+{focus} Focus, x{focusMultiplier})" : "";
                 AddLog($"{owner.DisplayName}: {card.Name}{bonus}, {enemy.DisplayName} loses {hpLoss} HP.");
 
                 if (card.Lifesteal > 0)
                 {
-                    int healed = owner.Heal(card.Lifesteal);
+                    int lifesteal = card.Lifesteal + (RunState.HasRelic(RelicId.BloodChalice) ? Relics.ChaliceHeal : 0);
+                    int healed = owner.Heal(lifesteal);
                     AddLog($"{owner.DisplayName} heals {healed} HP.");
                 }
             }
@@ -259,8 +396,9 @@ namespace DeckBound.Combat
 
             if (card.Poison > 0)
             {
-                enemy.AddPoison(card.Poison);
-                AddLog($"{card.Name}: {enemy.DisplayName} gains {card.Poison} Poison ({enemy.Poison} total).");
+                int poison = card.Poison + (RunState.HasRelic(RelicId.PlagueCenser) ? Relics.CenserPoison : 0);
+                enemy.AddPoison(poison);
+                AddLog($"{card.Name}: {enemy.DisplayName} gains {poison} Poison ({enemy.Poison} total).");
             }
 
             if (card.Armor > 0)
@@ -341,6 +479,19 @@ namespace DeckBound.Combat
                 AddLog($"{target.DisplayName} gains {move.poison} Poison.");
             if (target.IsDead) AddLog($"{target.DisplayName} has fallen!");
 
+            // Frenzy: fiecare a 3-a lovitura primita ieftineste urmatoarea carte a eroului.
+            int targetIndex = party.IndexOf(target);
+            if (move != null && move.damage > 0 && !target.IsDead && PassiveOf(targetIndex) == HeroPassive.Frenzy)
+            {
+                frenzyHits[targetIndex]++;
+                if (frenzyHits[targetIndex] >= Passives.FrenzyHitsNeeded)
+                {
+                    frenzyHits[targetIndex] = 0;
+                    frenzyReady[targetIndex] = true;
+                    AddLog($"Frenzy: {target.DisplayName}'s next card costs {Passives.FrenzyDiscount} less.");
+                }
+            }
+
             if (CheckCombatEnd()) yield break;
 
             // Final de tura inamic: party-ul ia dmg din poison, iar Vulnerable scade cu 1.
@@ -393,7 +544,16 @@ namespace DeckBound.Combat
         private bool EndCombat(CombatState result, string message)
         {
             State = result;
-            if (result == CombatState.Victory) RunState.RecordVictory(party);
+            if (result == CombatState.Victory)
+            {
+                // Contagion: jumatate din poison-ul inamicului ucis trece la inamicul din lupta urmatoare.
+                if (PartyHasPassive(HeroPassive.Contagion) && enemy.Poison > 0)
+                {
+                    RunState.CarriedPoison = Mathf.CeilToInt(enemy.Poison * Passives.ContagionShare);
+                    AddLog($"Contagion: {RunState.CarriedPoison} Poison will spread to the next enemy.");
+                }
+                RunState.RecordVictory(party);
+            }
             AddLog(message);
             NotifyChanged();
             OnCombatEnded?.Invoke(result);

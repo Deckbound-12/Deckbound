@@ -66,6 +66,7 @@ namespace DeckBound.UI
                 CreateNode(node, available.Contains(node), visited.Contains(node.id), node.id == RunState.CurrentNodeId);
 
             CreateLegend();
+            RelicBar.Create(root, 110f);
         }
 
         private static Vector2 Position(MapNode node)
@@ -197,7 +198,7 @@ namespace DeckBound.UI
                 case NodeType.Boss: return "BOSS";
                 case NodeType.Event: return "Event";
                 case NodeType.Treasure: return "Treasure";
-                case NodeType.RareTreasure: return "Relic Hoard";
+                case NodeType.RareTreasure: return "Ancient Hoard";
                 case NodeType.Campfire: return "Campfire";
                 case NodeType.Recruit: return "Crossroads";
                 default: return "Random";

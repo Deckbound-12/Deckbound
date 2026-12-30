@@ -67,8 +67,13 @@ namespace DeckBound.UI
                 name.alignment = TextAlignmentOptions.Left;
                 var stats = RunUI.CreateText(overlay, $"{hero.maxHp} HP  ·  {hero.startingDeck.Count} cards", 28, RunUI.Blood, new Vector2(leftX - 120, y + 30), new Vector2(380, 40));
                 stats.alignment = TextAlignmentOptions.Left;
-                var desc = RunUI.CreateText(overlay, hero.description ?? "", 26, RunUI.Bone, new Vector2(leftX - 120, y - 55), new Vector2(380, 110));
+                // Descrierea + pasiva eroului.
+                string about = hero.description ?? "";
+                string passive = Passives.Line(hero);
+                if (passive.Length > 0) about += "\n" + passive;
+                var desc = RunUI.CreateText(overlay, about, 21, RunUI.Bone, new Vector2(leftX - 120, y - 55), new Vector2(380, 125));
                 desc.alignment = TextAlignmentOptions.TopLeft;
+                desc.richText = true;
                 RunUI.CreateButton(overlay, "Recruit", new Vector2(leftX + 190, y - 70), () =>
                 {
                     RunState.AddHero(hero);
@@ -105,7 +110,7 @@ namespace DeckBound.UI
         // Primul etaj, in locul coechipierului: alegi una din 3 carti rare.
         private static void RareTreasure(RectTransform overlay, Action close)
         {
-            RunUI.CreateTitle(overlay, "Relic Hoard", 400, RunUI.Gold);
+            RunUI.CreateTitle(overlay, "Ancient Hoard", 400, RunUI.Gold);
             RunUI.CreateText(overlay, "Ancient power rests here. Take one card that can shape your whole run.", 32, RunUI.Bone, new Vector2(0, 300), new Vector2(1500, 60));
             CardRow(overlay, RunState.RollCards(true), 0.75f, -10f, card =>
             {
@@ -138,7 +143,8 @@ namespace DeckBound.UI
 
         // ---------- Campfire ----------
 
-        public const float RestHealPercent = 0.3f;
+        // Easy 30%, Hard 20% (vezi Difficulty.cs).
+        public static float RestHealPercent => Difficulty.RestHealPercent;
 
         private static void Campfire(RectTransform overlay, Action close)
         {
@@ -146,21 +152,81 @@ namespace DeckBound.UI
             var summary = RunUI.CreateText(overlay, RunUI.PartySummary(), 32, RunUI.Bone, new Vector2(0, 300), new Vector2(1700, 60));
             summary.richText = true;
 
-            RunUI.CreateText(overlay, $"Rest\n<size=28>Every hero heals {Mathf.RoundToInt(RestHealPercent * 100)}% of their Max HP.</size>", 44, RunUI.Bone, new Vector2(-330, 80), new Vector2(560, 140));
-            RunUI.CreateButton(overlay, "Rest", new Vector2(-330, -40), () =>
+            RunUI.CreateText(overlay, "Choose one:", 34, RunUI.Gold, new Vector2(0, 210), new Vector2(800, 60));
+
+            // Trei optiuni, alegi doar una: odihna, upgrade la o carte sau scoti o carte.
+            RunUI.CreateText(overlay, $"Rest\n<size=28>Every hero heals {Mathf.RoundToInt(RestHealPercent * 100)}% of their Max HP.</size>", 44, RunUI.Bone, new Vector2(-560, 80), new Vector2(500, 140));
+            RunUI.CreateButton(overlay, "Rest", new Vector2(-560, -40), () =>
             {
                 RunState.HealParty(RestHealPercent);
                 close();
             });
 
-            RunUI.CreateText(overlay, "Purge\n<size=28>Remove one card from your deck.</size>", 44, RunUI.Bone, new Vector2(330, 80), new Vector2(560, 140));
-            RunUI.CreateButton(overlay, "Purge", new Vector2(330, -40), () => RemoveCardScreen(overlay, close));
+            bool canUpgrade = RunState.DeckHas(c => c.CanUpgrade);
+            RunUI.CreateText(overlay, "Upgrade\n<size=28>Make one card stronger, for the rest of the run.</size>", 44, RunUI.Bone, new Vector2(0, 80), new Vector2(500, 140));
+            var upgrade = RunUI.CreateButton(overlay, "Upgrade", new Vector2(0, -40), () => UpgradeCardScreen(overlay, close));
+            upgrade.interactable = canUpgrade;
+
+            RunUI.CreateText(overlay, "Purge\n<size=28>Remove one card from your deck.</size>", 44, RunUI.Bone, new Vector2(560, 80), new Vector2(500, 140));
+            RunUI.CreateButton(overlay, "Purge", new Vector2(560, -40), () => RemoveCardScreen(overlay, close));
+        }
+
+        // Cartile din pachet care pot primi upgrade (grupate). Click = vezi inainte/dupa, apoi confirmi.
+        private static void UpgradeCardScreen(RectTransform overlay, Action close)
+        {
+            Clear(overlay);
+            RunUI.CreateTitle(overlay, "Upgrade a Card", 450, RunUI.Gold, 70);
+
+            var groups = new List<RunCard>();
+            var counts = new List<int>();
+            foreach (var card in RunState.Deck)
+            {
+                if (card.data == null || !card.data.CanUpgrade) continue;
+                int index = groups.FindIndex(g => g.data == card.data && g.owner == card.owner);
+                if (index < 0) { groups.Add(card); counts.Add(1); }
+                else counts[index]++;
+            }
+
+            CardGrid(overlay, groups, counts, card => UpgradePreview(overlay, card, close));
+            RunUI.CreateButton(overlay, "Back", new Vector2(0, -480), () =>
+            {
+                Clear(overlay);
+                Campfire(overlay, close);
+            });
+        }
+
+        // Inainte -> dupa, ca sa vezi exact ce primesti.
+        private static void UpgradePreview(RectTransform overlay, RunCard card, Action close)
+        {
+            Clear(overlay);
+            RunUI.CreateTitle(overlay, "Upgrade a Card", 420, RunUI.Gold, 70);
+
+            var upgraded = new RunCard(card.data.CreateUpgraded(), card.owner);
+            RunUI.CreateCardChoice(overlay, card, new Vector2(-300, 20), 0.75f, () => { });
+            var arrow = RunUI.CreateText(overlay, ">>", 100, RunUI.Gold, new Vector2(0, 20), new Vector2(200, 160));
+            arrow.fontStyle = FontStyles.Bold;
+            RunUI.CreateCardChoice(overlay, upgraded, new Vector2(300, 20), 0.75f, () => ConfirmUpgrade(card, upgraded.data, close));
+
+            RunUI.CreateButton(overlay, "Upgrade", new Vector2(170, -400), () => ConfirmUpgrade(card, upgraded.data, close));
+            RunUI.CreateButton(overlay, "Back", new Vector2(-170, -400), () => UpgradeCardScreen(overlay, close));
+        }
+
+        // Cartea din pachet primeste copia cu upgrade aratata in dreapta.
+        private static void ConfirmUpgrade(RunCard card, CardData upgraded, Action close)
+        {
+            if (card.data != null && card.data.CanUpgrade) card.data = upgraded;
+            close();
+        }
+
+        private static void Clear(RectTransform overlay)
+        {
+            for (int i = overlay.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(overlay.GetChild(i).gameObject);
         }
 
         // Toate cartile din pachet (grupate), click = o scoti.
         private static void RemoveCardScreen(RectTransform overlay, Action close)
         {
-            for (int i = overlay.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(overlay.GetChild(i).gameObject);
+            Clear(overlay);
             RunUI.CreateTitle(overlay, "Remove a Card", 450, RunUI.Gold, 70);
 
             var groups = new List<RunCard>();
@@ -172,6 +238,17 @@ namespace DeckBound.UI
                 else counts[index]++;
             }
 
+            CardGrid(overlay, groups, counts, card =>
+            {
+                RunState.RemoveCard(card);
+                close();
+            });
+            RunUI.CreateButton(overlay, "Cancel", new Vector2(0, -480), () => close());
+        }
+
+        // Grila de carti (7 pe rand), cu "x3" sub cartile care apar de mai multe ori.
+        private static void CardGrid(RectTransform overlay, List<RunCard> groups, List<int> counts, Action<RunCard> onPick)
+        {
             const int perRow = 7;
             const float scale = 0.42f;
             float dx = 215f, dy = 300f;
@@ -182,13 +259,8 @@ namespace DeckBound.UI
                 int inRow = Mathf.Min(perRow, groups.Count - row * perRow);
                 var pos = new Vector2((col - (inRow - 1) / 2f) * dx, 230f - row * dy + (3 - rows) * 60f);
                 var card = groups[i];
-                RunUI.CreateCardChoice(overlay, card, pos, scale, () =>
-                {
-                    RunState.RemoveCard(card);
-                    close();
-                }, counts[i] > 1 ? $"x{counts[i]}" : null);
+                RunUI.CreateCardChoice(overlay, card, pos, scale, () => onPick(card), counts[i] > 1 ? $"x{counts[i]}" : null);
             }
-            RunUI.CreateButton(overlay, "Cancel", new Vector2(0, -480), () => close());
         }
 
         // ---------- Eventuri ----------

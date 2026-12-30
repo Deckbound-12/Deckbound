@@ -254,6 +254,7 @@ namespace DeckBound.UI
         public static string PartySummary()
         {
             var parts = new List<string>();
+            if (Difficulty.IsHard) parts.Add("<color=#e05a4a>HARD</color>");
             foreach (var m in RunState.Party)
                 parts.Add(m.maxHp > 0 ? $"{m.Name} <color=#e05a4a>{m.hp}/{m.maxHp}</color>" : m.Name);
             parts.Add($"Deck: {RunState.Deck.Count} cards");

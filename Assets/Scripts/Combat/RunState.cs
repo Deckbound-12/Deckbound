@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace DeckBound.Combat
 {
@@ -17,7 +19,8 @@ namespace DeckBound.Combat
     {
         public CardData data;
         public int owner;
-        public RunCard(CardData data, int owner) { this.data = data; this.owner = owner; }
+        // In Hard, cartea devine automat varianta ei de Hard (vezi Difficulty.cs).
+        public RunCard(CardData data, int owner) { this.data = Difficulty.ForCard(data); this.owner = owner; }
     }
 
     // Starea run-ului: party, pachet, harta si unde suntem pe ea.
@@ -39,6 +42,10 @@ namespace DeckBound.Combat
         public static Encounter PendingEncounter { get; private set; }
         public static int EncountersWon { get; private set; }
         public static bool BossDefeated { get; private set; }
+        // Relicvele castigate de la elite (tot run-ul).
+        public static readonly List<RelicId> OwnedRelics = new List<RelicId>();
+        // Pasiva Contagion: poison-ul care trece la inamicul din lupta urmatoare.
+        public static int CarriedPoison;
         private static string lastEnemyName;
 
         public static HeroData Hero => Party.Count > 0 ? Party[0].hero : null;
@@ -59,6 +66,8 @@ namespace DeckBound.Combat
             PendingEncounter = null;
             EncountersWon = 0;
             BossDefeated = false;
+            OwnedRelics.Clear();
+            CarriedPoison = 0;
             lastEnemyName = null;
         }
 
@@ -77,6 +86,8 @@ namespace DeckBound.Combat
             PendingEncounter = null;
             EncountersWon = 0;
             BossDefeated = false;
+            OwnedRelics.Clear();
+            CarriedPoison = 0;
             lastEnemyName = null;
             HeroSelection.Selected = hero;
             AddHero(hero);
@@ -96,6 +107,8 @@ namespace DeckBound.Combat
             Map = null;
             CurrentNodeId = -1;
             PendingEncounter = null;
+            OwnedRelics.Clear();
+            CarriedPoison = 0;
             HeroSelection.Selected = null;
         }
 
@@ -104,7 +117,10 @@ namespace DeckBound.Combat
         {
             if (Party.Count >= MaxPartySize) return;
             int index = Party.Count;
-            Party.Add(new PartyMember { hero = hero, maxHp = hero != null ? hero.maxHp : 0, hp = hero != null ? hero.maxHp : 0 });
+            int hp = hero != null ? hero.maxHp : 0;
+            // Iron Heart se aplica si eroilor recrutati dupa ce ai luat relicva.
+            if (hp > 0 && HasRelic(RelicId.IronHeart)) hp += Relics.IronHeartHp;
+            Party.Add(new PartyMember { hero = hero, maxHp = hp, hp = hp });
             if (hero != null)
                 foreach (var card in hero.startingDeck)
                     if (card != null) Deck.Add(new RunCard(card, index));
@@ -125,6 +141,34 @@ namespace DeckBound.Combat
         public static void RemoveCard(RunCard card)
         {
             Deck.Remove(card);
+        }
+
+        // Campfire: cartea primeste upgrade (o copie mai puternica, "Strike+"). Doar o data per carte.
+        public static void UpgradeCard(RunCard card)
+        {
+            if (card == null || card.data == null || !card.data.CanUpgrade) return;
+            card.data = card.data.CreateUpgraded();
+        }
+
+        public static bool DeckHas(Predicate<CardData> match)
+        {
+            return Deck.Exists(c => c.data != null && match(c.data));
+        }
+
+        public static bool PartyUsesMana()
+        {
+            return Party.Exists(m => m.hero != null && m.hero.usesMana) || DeckHas(c => c.manaCost > 0);
+        }
+
+        // ---------- Relicve ----------
+
+        public static bool HasRelic(RelicId id) => OwnedRelics.Contains(id);
+
+        public static void AddRelic(RelicId id)
+        {
+            if (HasRelic(id)) return;
+            OwnedRelics.Add(id);
+            if (id == RelicId.IronHeart) AddMaxHp(Relics.IronHeartHp);
         }
 
         // ---------- Harta ----------
@@ -177,6 +221,9 @@ namespace DeckBound.Combat
             {
                 Party[i].maxHp = fighters[i].MaxHp;
                 Party[i].hp = Mathf.Max(1, fighters[i].CurrentHp);
+                // Grave Moss: eroii ramasi in picioare se vindeca dupa lupta.
+                if (HasRelic(RelicId.GraveMoss) && !fighters[i].IsDead)
+                    Party[i].hp = Mathf.Min(Party[i].maxHp, Party[i].hp + Relics.MossHeal);
             }
             EncountersWon++;
             if (PendingEncounter != null && PendingEncounter.isBoss) BossDefeated = true;

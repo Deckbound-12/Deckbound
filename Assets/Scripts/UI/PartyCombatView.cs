@@ -86,8 +86,9 @@ namespace DeckBound.UI
 
             while (labels.Count < bars.Count)
             {
-                var label = RunUI.CreateText(bars[labels.Count].transform, "", 26, RunUI.Bone, new Vector2(0, 58), new Vector2(700, 40));
+                var label = RunUI.CreateText(bars[labels.Count].transform, "", 26, RunUI.Bone, new Vector2(0, 65), new Vector2(700, 40));
                 label.richText = true;
+                label.alignment = TextAlignmentOptions.Bottom; // randul cu pasiva creste in sus, nu peste bara
                 label.textWrappingMode = TextWrappingModes.NoWrap; // altfel "TARGETED  BLOCK" se rupea pe doua randuri
                 label.fontStyle = FontStyles.Bold;
                 label.outlineWidth = 0.2f;
@@ -138,7 +139,13 @@ namespace DeckBound.UI
                     if (member == combat.EnemyTarget && combat.State == CombatState.PlayerTurn) text += "  <color=#ff5a4a>TARGETED</color>";
                     if (member == combat.GuardTarget) text += "  <color=#7fb2ff>BLOCK</color>";
                 }
-                labels[i].text = showTags || member.IsDead ? text : "";
+                // Starea pasivei (Frenzy 2/3, Patience...) pe al doilea rand, mai mic.
+                string passive = combat.PassiveStatus(member);
+                bool showPassive = !string.IsNullOrEmpty(passive)
+                    && (combat.State == CombatState.PlayerTurn || combat.State == CombatState.EnemyTurn);
+                string line = showTags || member.IsDead ? text : "";
+                if (showPassive) line = (line.Length > 0 ? line + "\n" : "") + $"<size=20><color=#e8c56a>{passive}</color></size>";
+                labels[i].text = line;
 
                 var sprite = member.GetComponentInChildren<SpriteRenderer>();
                 if (sprite != null)

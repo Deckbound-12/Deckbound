@@ -84,17 +84,27 @@ namespace DeckBound.Combat
         {
             var pool = Normals();
             if (avoidName != null && pool.Count > 1) pool.RemoveAll(e => e.enemyName == avoidName);
-            return Scale(pool[UnityEngine.Random.Range(0, pool.Count)], floor);
+            return ApplyDifficulty(Scale(pool[UnityEngine.Random.Range(0, pool.Count)], floor));
         }
 
         public static Encounter Elite(int floor, string avoidName = null)
         {
             var pool = Elites();
             if (avoidName != null && pool.Count > 1) pool.RemoveAll(e => e.enemyName == avoidName);
-            return Scale(pool[UnityEngine.Random.Range(0, pool.Count)], floor);
+            return ApplyDifficulty(Scale(pool[UnityEngine.Random.Range(0, pool.Count)], floor));
         }
 
-        public static Encounter Boss() => BossFight();
+        public static Encounter Boss() => ApplyDifficulty(BossFight());
+
+        // Hard: +15% HP si +15% dmg pe fiecare atac (poison, armura si Vulnerable de la inamici raman la fel).
+        private static Encounter ApplyDifficulty(Encounter e)
+        {
+            if (!Difficulty.IsHard) return e;
+            e.maxHp = Mathf.RoundToInt(e.maxHp * Difficulty.HardEnemyHp);
+            foreach (var move in e.moves)
+                if (move.damage > 0) move.damage = Mathf.RoundToInt(move.damage * Difficulty.HardEnemyDamage);
+            return e;
+        }
 
         // Mai sus pe harta = inamici mai tari.
         private static Encounter Scale(Encounter e, int floor)

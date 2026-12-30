@@ -197,6 +197,7 @@ namespace DeckBound.UI
                 if (!used) continue;
 
                 view.Bind(hand[i], OnCardClicked);
+                view.ShowCost(combat.EffectiveCost(hand[i]));
                 view.SetPlayable(combat.CanPlay(hand[i]));
                 activeViews.Add(view);
             }

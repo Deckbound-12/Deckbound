@@ -26,6 +26,9 @@ namespace DeckBound.Combat
         [Min(0)] public int heal;       // HP recuperat de erou (nu depinde de lovitura)
         [Min(0)] public int manaGain;   // mana primita
 
+        [Tooltip("Cartea a primit deja upgrade la Campfire (nu mai poate primi altul).")]
+        [HideInInspector] public bool upgraded;
+
         [Tooltip("Daca e gol, descrierea se genereaza din efecte.")]
         [TextArea] public string description;
 
@@ -44,6 +47,39 @@ namespace DeckBound.Combat
             if (heal > 0) sb.Append($"Heal {heal} HP. ");
             if (manaGain > 0) sb.Append($"Gain {manaGain} Mana. ");
             return sb.ToString().Trim();
+        }
+
+        // ---------- Upgrade (Campfire) ----------
+
+        public bool CanUpgrade => !upgraded;
+
+        // Fiecare numar din carte creste cu ~30% (cu un minim, ca si cartile mici sa simta upgrade-ul):
+        // dmg +30% (min +3), armura/poison/focus/heal +30% (min +2), lifesteal +30% (min +1),
+        // Vulnerable +1 tura, mana primita +1. Costurile raman la fel.
+        public static int UpgradeAmount(int value, int minimum)
+        {
+            if (value <= 0) return 0;
+            return Mathf.Max(minimum, Mathf.CeilToInt(value * 0.3f));
+        }
+
+        // Creeaza o copie cu upgrade ("Strike" -> "Strike+"). Originalul (asset-ul) ramane neschimbat.
+        public CardData CreateUpgraded()
+        {
+            var copy = Instantiate(this);
+            copy.name = name + "+";
+            copy.cardName = cardName + "+";
+            copy.upgraded = true;
+            // Copia exista doar in memorie: Unity sa nu o stearga la schimbarea scenei.
+            copy.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            copy.damage += UpgradeAmount(damage, 3);
+            copy.armor += UpgradeAmount(armor, 2);
+            copy.lifesteal += UpgradeAmount(lifesteal, 1);
+            copy.poison += UpgradeAmount(poison, 2);
+            copy.focus += UpgradeAmount(focus, 2);
+            copy.heal += UpgradeAmount(heal, 2);
+            if (vulnerable > 0) copy.vulnerable += 1;
+            if (manaGain > 0) copy.manaGain += 1;
+            return copy;
         }
 
         // Creeaza o carte direct din cod, fara asset in proiect.

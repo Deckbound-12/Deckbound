@@ -64,7 +64,14 @@ namespace DeckBound.UI
             if (manaCostRoot == null && card.ManaCost > 0) CreateManaBubble();
             if (manaCostRoot != null) manaCostRoot.SetActive(card.ManaCost > 0);
             if (manaCostText != null) manaCostText.text = card.ManaCost.ToString();
-            if (nameText != null) nameText.text = card.Name;
+            if (nameText != null)
+            {
+                // Cartile cu upgrade ("Strike+") au numele verde, ca in Slay the Spire.
+                if (!nameColorSaved) { nameColor = nameText.color; nameColorSaved = true; }
+                nameText.text = card.Name;
+                nameText.color = card.Data.upgraded ? UpgradedColor : nameColor;
+            }
+            ShowCost(card.Cost);
             // In party: deasupra cartii scrie al cui erou e.
             SetOwnerLabel(card.Owner != null && RunState.Party.Count > 1 ? card.Owner.DisplayName : null);
             if (descriptionText != null)
@@ -122,6 +129,20 @@ namespace DeckBound.UI
         }
 
         private TMP_Text ownerLabel;
+        private Color nameColor = Color.white;
+        private bool nameColorSaved;
+        private Color costColor = Color.white;
+        private bool costColorSaved;
+        private static readonly Color UpgradedColor = new Color(0.5f, 1f, 0.45f);
+
+        // Costul real (dupa relicve/pasive). Daca e mai mic decat cel tiparit, cifra devine verde.
+        public void ShowCost(int cost)
+        {
+            if (costText == null || Card == null) return;
+            if (!costColorSaved) { costColor = costText.color; costColorSaved = true; }
+            costText.text = cost.ToString();
+            costText.color = cost < Card.Cost ? UpgradedColor : costColor;
+        }
 
         private void SetOwnerLabel(string owner)
         {

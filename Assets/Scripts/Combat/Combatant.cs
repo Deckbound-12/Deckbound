@@ -17,7 +17,8 @@ namespace DeckBound.Combat
         public int Focus { get; private set; }       // dmg bonus pentru urmatorul atac
         public int Vulnerable { get; private set; }  // ture ramase cu dmg primit marit
 
-        public const float VulnerableMultiplier = 1.5f;
+        // Easy x1.5, Hard x1.25 (vezi Difficulty.cs). Se aplica si eroilor si inamicilor.
+        public static float VulnerableMultiplier => Difficulty.VulnerableMultiplier;
         public bool IsDead => CurrentHp <= 0;
 
         public event Action OnChanged;
