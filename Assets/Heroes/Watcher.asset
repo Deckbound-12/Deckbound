@@ -14,3 +14,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckBound.Combat.HeroData
   displayName: Watcher
   animatorController: {fileID: 9100000, guid: 0b0221dfd9e943fab021517d4a822b7c, type: 2}
+  maxHp: 60
+  startingDeck:
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 0ee14eeea783a0747bdaacb5c7360189, type: 2}
+  - {fileID: 11400000, guid: 0ee14eeea783a0747bdaacb5c7360189, type: 2}
+  usesMana: 0
+  passive: 3
+  rewardPool:
+  - {fileID: 11400000, guid: 1efbe9905aaf476b89384247e2a78fea, type: 2}
+  - {fileID: 11400000, guid: 2b7bdedfe1754c758a3475651e46f100, type: 2}
+  - {fileID: 11400000, guid: 7a43b3bb95fb49cc8fc4dbaafdb4abb3, type: 2}
+  - {fileID: 11400000, guid: 0ee14eeea783a0747bdaacb5c7360189, type: 2}
+  - {fileID: 11400000, guid: ed6946c5633b4c689d604185b8430ed7, type: 2}
+  - {fileID: 11400000, guid: 6a53ef9e00b74b79964501ff8beb362e, type: 2}
+  rarePool:
+  - {fileID: 11400000, guid: e7d119fc984549f89b242b39665bc702, type: 2}
+  - {fileID: 11400000, guid: 4b0d858d44d04f10b4a3ab8b40e3edd9, type: 2}
+  description: Sturdy fighter. Heals with Lifesteal and blocks a lot.
+  legendaryPool:
+  - {fileID: 11400000, guid: 983edfc38659433283e2c4191fbacbde, type: 2}
+  - {fileID: 11400000, guid: 0279d676609d4405a316e3f434539b02, type: 2}
+  - {fileID: 11400000, guid: 6e418f5eb41448d5a16f5eec8e6107c1, type: 2}

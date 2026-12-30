@@ -17,7 +17,8 @@ namespace DeckBound.Combat
         public int Focus { get; private set; }       // dmg bonus pentru urmatorul atac
         public int Vulnerable { get; private set; }  // ture ramase cu dmg primit marit
 
-        public const float VulnerableMultiplier = 1.5f;
+        // Easy x1.5, Hard x1.25 (vezi Difficulty.cs). Se aplica si eroilor si inamicilor.
+        public static float VulnerableMultiplier => Difficulty.VulnerableMultiplier;
         public bool IsDead => CurrentHp <= 0;
 
         public event Action OnChanged;
@@ -31,6 +32,20 @@ namespace DeckBound.Combat
         public void SetDisplayName(string value)
         {
             displayName = value;
+        }
+
+        // Folosit de SelectedHeroLoader: fiecare erou are HP-ul lui.
+        public void SetMaxHp(int value)
+        {
+            maxHp = Mathf.Max(1, value);
+            ResetForCombat();
+        }
+
+        // Run-ul pastreaza HP-ul intre lupte: dupa ResetForCombat, CombatManager pune HP-ul salvat.
+        public void SetCurrentHp(int value)
+        {
+            CurrentHp = Mathf.Clamp(value, 1, maxHp);
+            OnChanged?.Invoke();
         }
 
         public virtual void ResetForCombat()

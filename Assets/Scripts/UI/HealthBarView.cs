@@ -39,6 +39,25 @@ namespace DeckBound.UI
 
         private float targetFill = 1f;
 
+        // In party eroii se muta si se micsoreaza, deci iconitele de Focus/Vulnerable puse in scena
+        // deasupra eroului solo ar ajunge pe alt erou. Le punem langa bara: Focus deasupra armurii, Vulnerable deasupra poison-ului.
+        public void MoveStatusIconsNextToBar()
+        {
+            PlaceIcon(focusRoot, armorRoot, -233.5f);
+            PlaceIcon(vulnerableRoot, poisonRoot, 240.5f);
+        }
+
+        private void PlaceIcon(GameObject icon, GameObject below, float fallbackX)
+        {
+            if (icon == null) return;
+            var rect = icon.transform as RectTransform;
+            if (rect == null || rect.parent != transform) return;
+            var belowRect = below != null ? below.transform as RectTransform : null;
+            float x = belowRect != null && belowRect.parent == transform ? belowRect.anchoredPosition.x : fallbackX;
+            float y = belowRect != null && belowRect.parent == transform ? belowRect.anchoredPosition.y : 0f;
+            rect.anchoredPosition = new Vector2(x, y + 80f);
+        }
+
         public void SetTarget(Combatant combatant)
         {
             if (target != null) target.OnChanged -= Refresh;
@@ -47,8 +66,22 @@ namespace DeckBound.UI
             Refresh();
         }
 
+        private bool textStyled;
+
+        // Cifrele de HP: albe cu contur negru, ca sa se citeasca si pe partea goala (inchisa) a barei.
+        private void StyleHpText()
+        {
+            if (textStyled || hpText == null) return;
+            textStyled = true;
+            hpText.color = Color.white;
+            hpText.fontStyle |= TMPro.FontStyles.Bold;
+            hpText.outlineWidth = 0.25f;
+            hpText.outlineColor = new Color32(0, 0, 0, 255);
+        }
+
         private void OnEnable()
         {
+            StyleHpText();
             if (target != null) target.OnChanged += Refresh;
             Refresh();
             if (fillImage != null) fillImage.fillAmount = targetFill;

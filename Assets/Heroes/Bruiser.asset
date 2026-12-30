@@ -14,3 +14,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckBound.Combat.HeroData
   displayName: Bruiser
   animatorController: {fileID: 9100000, guid: 39e8666a9b1a407da4af75e69aa8449f, type: 2}
+  maxHp: 50
+  startingDeck:
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 4f82a5b21f0fc00499cb015b6c9743ec, type: 2}
+  - {fileID: 11400000, guid: 4f82a5b21f0fc00499cb015b6c9743ec, type: 2}
+  - {fileID: 11400000, guid: 3f7b394222f11b24fb4513452116796e, type: 2}
+  - {fileID: 11400000, guid: 3f7b394222f11b24fb4513452116796e, type: 2}
+  usesMana: 0
+  passive: 1
+  rewardPool:
+  - {fileID: 11400000, guid: 7a43b3bb95fb49cc8fc4dbaafdb4abb3, type: 2}
+  - {fileID: 11400000, guid: ed6946c5633b4c689d604185b8430ed7, type: 2}
+  - {fileID: 11400000, guid: d3d46b91656c4a48993593a99f78e590, type: 2}
+  - {fileID: 11400000, guid: 2b7bdedfe1754c758a3475651e46f100, type: 2}
+  - {fileID: 11400000, guid: 4f82a5b21f0fc00499cb015b6c9743ec, type: 2}
+  - {fileID: 11400000, guid: acacfd7da6434cdba492c3a8b384de3f, type: 2}
+  rarePool:
+  - {fileID: 11400000, guid: 19c8e9b5e18e4b9bae5b41a64c68d667, type: 2}
+  - {fileID: 11400000, guid: 86e054b2c84d43f0b41374e5f25db197, type: 2}
+  description: Builds Focus, then unleashes one devastating hit.
+  legendaryPool:
+  - {fileID: 11400000, guid: 3997a95afb6b4240891756be40f0098c, type: 2}
+  - {fileID: 11400000, guid: 3b6bd648631c4eb7b362205a7e803d9e, type: 2}
+  - {fileID: 11400000, guid: 8f43bf523510476d8cdb9ab4cd6cb667, type: 2}
