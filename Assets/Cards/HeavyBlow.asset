@@ -17,7 +17,7 @@ MonoBehaviour:
   energyCost: 2
   manaCost: 0
   art: {fileID: 21300000, guid: dfd41645b79b9174a8087116d7e8f725, type: 3}
-  damage: 12
+  damage: 10
   armor: 0
   lifesteal: 0
   poison: 0

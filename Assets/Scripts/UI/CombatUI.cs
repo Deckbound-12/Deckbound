@@ -91,7 +91,11 @@ namespace DeckBound.UI
             if (heroHealthBar != null) heroHealthBar.SetTarget(combat.Hero);
             if (enemyHealthBar != null) enemyHealthBar.SetTarget(combat.Enemy);
             // Barele si etichetele pentru coechipieri se fac din cod.
-            if (heroHealthBar != null) gameObject.AddComponent<PartyCombatView>().Init(combat, heroHealthBar);
+            if (heroHealthBar != null)
+            {
+                var intent = enemyIntentRoot != null ? enemyIntentRoot : intentDisplay != null ? intentDisplay.gameObject : null;
+                gameObject.AddComponent<PartyCombatView>().Init(combat, heroHealthBar, enemyHealthBar, intent);
+            }
             Refresh();
         }
 

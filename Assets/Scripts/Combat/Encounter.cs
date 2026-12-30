@@ -5,7 +5,7 @@ using UnityEngine;
 namespace DeckBound.Combat
 {
     // O lupta: inamicul, viata lui, mutarile si cum arata (culoare + marime).
-    // Pana vine pixel art-ul echipei, toti inamicii folosesc sprite-ul Cultist-ului, colorat diferit.
+    // Sprite-ul se ia dupa nume: "Plague Ghoul" -> Resources/DeckBound/Enemies/enemy_plague_ghoul (4 cadre de idle).
     [Serializable]
     public class Encounter
     {
@@ -36,17 +36,17 @@ namespace DeckBound.Combat
             },
             new Encounter
             {
-                enemyName = "Plague Ghoul", maxHp = 46, tint = new Color(0.6f, 1f, 0.55f), scale = 1.1f,
+                enemyName = "Plague Ghoul", maxHp = 46,
                 moves = { new EnemyMove("Bite", 7), new EnemyMove("Rot Spit", 3, poison: 4), new EnemyMove("Harden", 0, armor: 8), new EnemyMove("Maul", 12) },
             },
             new Encounter
             {
-                enemyName = "Bone Archer", maxHp = 36, tint = new Color(0.95f, 0.9f, 0.7f), scale = 0.95f,
+                enemyName = "Bone Archer", maxHp = 36,
                 moves = { new EnemyMove("Volley", 5, vulnerable: 1), new EnemyMove("Take Aim", 0, armor: 5), new EnemyMove("Piercing Shot", 14) },
             },
             new Encounter
             {
-                enemyName = "Grave Hound", maxHp = 42, tint = new Color(0.7f, 0.6f, 0.9f), scale = 1.05f,
+                enemyName = "Grave Hound", maxHp = 42,
                 moves = { new EnemyMove("Snap", 5), new EnemyMove("Howl", 3, vulnerable: 2), new EnemyMove("Lunge", 10), new EnemyMove("Snap", 5) },
             },
         };
@@ -56,13 +56,13 @@ namespace DeckBound.Combat
             new Encounter
             {
                 enemyName = "Crypt Knight", maxHp = 90, isElite = true, keepArmorBetweenTurns = false,
-                tint = new Color(0.6f, 0.75f, 1f), scale = 1.25f,
+                scale = 1.1f,
                 moves = { new EnemyMove("Shield Bash", 8, armor: 8), new EnemyMove("Iron Wall", 0, armor: 15), new EnemyMove("Execute", 18) },
             },
             new Encounter
             {
                 enemyName = "Plague Witch", maxHp = 75, isElite = true, keepArmorBetweenTurns = false,
-                tint = new Color(0.75f, 1f, 0.4f), scale = 1.2f,
+                scale = 1.1f,
                 moves = { new EnemyMove("Hex", 4, poison: 3, vulnerable: 2), new EnemyMove("Curse Bolt", 12), new EnemyMove("Blight", 0, poison: 6), new EnemyMove("Drain", 9) },
             },
         };
@@ -70,7 +70,7 @@ namespace DeckBound.Combat
         private static Encounter BossFight() => new Encounter
         {
             enemyName = "Bone Warden", maxHp = 170, isBoss = true, keepArmorBetweenTurns = false,
-            tint = new Color(1f, 0.55f, 0.5f), scale = 1.45f,
+            scale = 1.15f,
             moves =
             {
                 new EnemyMove("Shatter", 9, vulnerable: 2),

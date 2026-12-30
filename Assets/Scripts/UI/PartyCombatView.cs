@@ -22,10 +22,16 @@ namespace DeckBound.UI
         private TMP_Text hint;
         private Canvas canvas;
 
-        public void Init(CombatManager combat, HealthBarView heroBar)
+        private HealthBarView enemyBar;
+        private GameObject enemyIntent;
+        private bool enemyPlaced;
+
+        public void Init(CombatManager combat, HealthBarView heroBar, HealthBarView enemyBar = null, GameObject enemyIntent = null)
         {
             this.combat = combat;
             firstBar = heroBar;
+            this.enemyBar = enemyBar;
+            this.enemyIntent = enemyIntent;
             canvas = heroBar != null ? heroBar.GetComponentInParent<Canvas>() : null;
             combat.OnCombatChanged += Refresh;
         }
@@ -39,6 +45,7 @@ namespace DeckBound.UI
         {
             if (combat == null || firstBar == null) return;
             if (bars.Count < combat.Party.Count) Build();
+            if (!enemyPlaced && combat.State != CombatState.NotStarted) PlaceEnemyBar();
             HandleClick();
         }
 
@@ -51,6 +58,7 @@ namespace DeckBound.UI
             {
                 firstBarHome = firstRect.anchoredPosition;
                 firstRect.localScale *= combat.PartyScale;
+                firstBar.MoveStatusIconsNextToBar(); // inainte de copiere, ca si copiile sa le aiba langa bara
             }
 
             // Intai copiile barelor (inainte sa punem etichete, ca sa nu se copieze si ele).
@@ -61,6 +69,8 @@ namespace DeckBound.UI
                 if (i > 0)
                 {
                     bar.name = $"HealthBar {party[i].DisplayName}";
+                    // Langa bara originala in ierarhie, deci inaintea obiectului Hand: cartea ridicata ramane deasupra.
+                    bar.transform.SetSiblingIndex(firstBar.transform.GetSiblingIndex() + 1);
                     bar.SetTarget(party[i]);
                 }
                 if (party.Count > 1)
@@ -91,6 +101,27 @@ namespace DeckBound.UI
                 hint.alignment = TextAlignmentOptions.Left;
             }
             Refresh();
+        }
+
+        // Inamicii mariti (elite, boss) ajung cu capul in bara de HP: o urcam deasupra lor,
+        // impreuna cu intentia, dar nu mai sus decat incape intentia pe ecran.
+        private void PlaceEnemyBar()
+        {
+            enemyPlaced = true;
+            var cam = Camera.main;
+            var sprite = combat.Enemy != null ? combat.Enemy.GetComponentInChildren<SpriteRenderer>() : null;
+            if (enemyBar == null || sprite == null || cam == null || !cam.orthographic) return;
+
+            var barTransform = enemyBar.transform;
+            float wanted = sprite.bounds.max.y + 0.25f;
+            float intentGap = enemyIntent != null ? enemyIntent.transform.position.y - barTransform.position.y : 0f;
+            float maxY = cam.transform.position.y + cam.orthographicSize - 0.6f - Mathf.Max(0f, intentGap);
+            float target = Mathf.Min(wanted, maxY);
+            float delta = target - barTransform.position.y;
+            if (delta <= 0f) return; // inamicii normali raman unde i-ai pus in scena
+
+            barTransform.position += new Vector3(0f, delta, 0f);
+            if (enemyIntent != null) enemyIntent.transform.position += new Vector3(0f, delta, 0f);
         }
 
         private void Refresh()

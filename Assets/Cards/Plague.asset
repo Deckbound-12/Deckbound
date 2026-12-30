@@ -20,7 +20,7 @@ MonoBehaviour:
   damage: 0
   armor: 0
   lifesteal: 0
-  poison: 15
+  poison: 10
   focus: 0
   vulnerable: 0
   heal: 0

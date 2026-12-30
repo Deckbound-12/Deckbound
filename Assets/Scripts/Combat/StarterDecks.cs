@@ -32,7 +32,7 @@ namespace DeckBound.Combat
                 // Drumul de healer.
                 CardData.CreateRuntime("Mend", CardType.Skill, 1, heal: 8, manaCost: 2),
                 // Drumul de damage: inutila la inceput, foarte puternica cand ai strans mana.
-                CardData.CreateRuntime("Meteor", CardType.Attack, 2, damage: 25, manaCost: 4),
+                CardData.CreateRuntime("Meteor", CardType.Attack, 2, damage: 15, manaCost: 4),
             };
         }
     }

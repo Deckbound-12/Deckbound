@@ -21,7 +21,7 @@ namespace DeckBound.Combat
 
         [Header("Reguli")]
         [SerializeField, Min(0)] private int energyPerTurn = 3;
-        [SerializeField, Min(0)] private int cardsPerTurn = 3;
+        [SerializeField, Min(0)] private int cardsPerTurn = 4;
         [Tooltip("Carti trase in plus pe tura pentru fiecare coechipier in viata.")]
         [SerializeField, Min(0)] private int extraCardsPerAlly = 1;
         [SerializeField, Min(0f)] private float enemyTurnDelay = 0.75f;
@@ -84,6 +84,8 @@ namespace DeckBound.Combat
         public event Action OnCombatChanged;
         public event Action<CombatState> OnCombatEnded;
         public event Action<Card> OnCardPlayed;
+        // Inamicul tocmai si-a facut mutarea (folosit pentru sunete/efecte).
+        public event Action<EnemyMove> OnEnemyMove;
 
         private void Start()
         {
@@ -325,6 +327,7 @@ namespace DeckBound.Combat
             int armorBefore = target.Armor;
             bool targetVulnerable = target.Vulnerable > 0;
             int hpLoss = enemy.TakeTurn(target);
+            if (move != null) OnEnemyMove?.Invoke(move);
 
             if (move != null && move.damage > 0)
             {

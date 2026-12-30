@@ -22,7 +22,7 @@ MonoBehaviour:
   lifesteal: 0
   poison: 6
   focus: 0
-  vulnerable: 2
+  vulnerable: 1
   heal: 0
   manaGain: 0
   description: 
