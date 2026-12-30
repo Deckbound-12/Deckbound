@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DeckBound.Combat
 {
-    // O lupta din run: inamicul, viata lui, mutarile si cum arata (culoare + marime).
+    // O lupta: inamicul, viata lui, mutarile si cum arata (culoare + marime).
     // Pana vine pixel art-ul echipei, toti inamicii folosesc sprite-ul Cultist-ului, colorat diferit.
     [Serializable]
     public class Encounter
@@ -13,60 +13,98 @@ namespace DeckBound.Combat
         [Min(1)] public int maxHp = 20;
         public List<EnemyMove> moves = new List<EnemyMove>();
         public bool keepArmorBetweenTurns = true;
+        public bool isElite;
         public bool isBoss;
         public Color tint = Color.white;
         [Min(0.1f)] public float scale = 1f;
     }
 
-    // Cele 3 lupte din run. Valorile se pot ajusta aici dupa playtest.
+    // Toti inamicii jocului. Valorile se ajusteaza aici dupa playtest.
     public static class Encounters
     {
-        public static List<Encounter> CreateDefaultRun()
+        // Cat de mult creste HP-ul inamicilor cu fiecare etaj (0.06 = +6% pe etaj).
+        public const float HpPerFloor = 0.06f;
+        // La cate etaje inamicii dau +1 dmg pe fiecare atac.
+        public const int FloorsPerDamage = 3;
+
+        private static List<Encounter> Normals() => new List<Encounter>
         {
-            return new List<Encounter>
+            new Encounter
             {
-                new Encounter
-                {
-                    enemyName = "Cultist",
-                    maxHp = 20,
-                    moves = new List<EnemyMove>
-                    {
-                        new EnemyMove("Slash", 4),
-                        new EnemyMove("Rend", 6),
-                        new EnemyMove("Reap", 8),
-                    },
-                },
-                new Encounter
-                {
-                    enemyName = "Plague Ghoul",
-                    maxHp = 32,
-                    moves = new List<EnemyMove>
-                    {
-                        new EnemyMove("Bite", 5),
-                        new EnemyMove("Rot Spit", 2, poison: 3),
-                        new EnemyMove("Harden", 0, armor: 6),
-                        new EnemyMove("Maul", 9),
-                    },
-                    tint = new Color(0.6f, 1f, 0.55f),
-                    scale = 1.1f,
-                },
-                new Encounter
-                {
-                    enemyName = "Bone Warden",
-                    maxHp = 60,
-                    isBoss = true,
-                    keepArmorBetweenTurns = false, // altfel Bone Wall se aduna si lupta nu se mai termina
-                    moves = new List<EnemyMove>
-                    {
-                        new EnemyMove("Shatter", 6, vulnerable: 2),
-                        new EnemyMove("Bone Wall", 3, armor: 10),
-                        new EnemyMove("Cleave", 12),
-                        new EnemyMove("Grave Howl", 4, poison: 3),
-                    },
-                    tint = new Color(1f, 0.55f, 0.5f),
-                    scale = 1.35f,
-                },
-            };
+                enemyName = "Cultist", maxHp = 40,
+                moves = { new EnemyMove("Slash", 6), new EnemyMove("Dark Ward", 3, armor: 6), new EnemyMove("Reap", 11) },
+            },
+            new Encounter
+            {
+                enemyName = "Plague Ghoul", maxHp = 46, tint = new Color(0.6f, 1f, 0.55f), scale = 1.1f,
+                moves = { new EnemyMove("Bite", 7), new EnemyMove("Rot Spit", 3, poison: 4), new EnemyMove("Harden", 0, armor: 8), new EnemyMove("Maul", 12) },
+            },
+            new Encounter
+            {
+                enemyName = "Bone Archer", maxHp = 36, tint = new Color(0.95f, 0.9f, 0.7f), scale = 0.95f,
+                moves = { new EnemyMove("Volley", 5, vulnerable: 1), new EnemyMove("Take Aim", 0, armor: 5), new EnemyMove("Piercing Shot", 14) },
+            },
+            new Encounter
+            {
+                enemyName = "Grave Hound", maxHp = 42, tint = new Color(0.7f, 0.6f, 0.9f), scale = 1.05f,
+                moves = { new EnemyMove("Snap", 5), new EnemyMove("Howl", 3, vulnerable: 2), new EnemyMove("Lunge", 10), new EnemyMove("Snap", 5) },
+            },
+        };
+
+        private static List<Encounter> Elites() => new List<Encounter>
+        {
+            new Encounter
+            {
+                enemyName = "Crypt Knight", maxHp = 90, isElite = true, keepArmorBetweenTurns = false,
+                tint = new Color(0.6f, 0.75f, 1f), scale = 1.25f,
+                moves = { new EnemyMove("Shield Bash", 8, armor: 8), new EnemyMove("Iron Wall", 0, armor: 15), new EnemyMove("Execute", 18) },
+            },
+            new Encounter
+            {
+                enemyName = "Plague Witch", maxHp = 75, isElite = true, keepArmorBetweenTurns = false,
+                tint = new Color(0.75f, 1f, 0.4f), scale = 1.2f,
+                moves = { new EnemyMove("Hex", 4, poison: 3, vulnerable: 2), new EnemyMove("Curse Bolt", 12), new EnemyMove("Blight", 0, poison: 6), new EnemyMove("Drain", 9) },
+            },
+        };
+
+        private static Encounter BossFight() => new Encounter
+        {
+            enemyName = "Bone Warden", maxHp = 170, isBoss = true, keepArmorBetweenTurns = false,
+            tint = new Color(1f, 0.55f, 0.5f), scale = 1.45f,
+            moves =
+            {
+                new EnemyMove("Shatter", 9, vulnerable: 2),
+                new EnemyMove("Bone Wall", 5, armor: 15),
+                new EnemyMove("Cleave", 18),
+                new EnemyMove("Grave Howl", 6, poison: 4),
+            },
+        };
+
+        public static Encounter Normal(int floor, string avoidName = null)
+        {
+            var pool = Normals();
+            if (avoidName != null && pool.Count > 1) pool.RemoveAll(e => e.enemyName == avoidName);
+            return Scale(pool[UnityEngine.Random.Range(0, pool.Count)], floor);
+        }
+
+        public static Encounter Elite(int floor, string avoidName = null)
+        {
+            var pool = Elites();
+            if (avoidName != null && pool.Count > 1) pool.RemoveAll(e => e.enemyName == avoidName);
+            return Scale(pool[UnityEngine.Random.Range(0, pool.Count)], floor);
+        }
+
+        public static Encounter Boss() => BossFight();
+
+        // Mai sus pe harta = inamici mai tari.
+        private static Encounter Scale(Encounter e, int floor)
+        {
+            e.maxHp = Mathf.RoundToInt(e.maxHp * (1f + HpPerFloor * floor));
+            int bonus = floor / FloorsPerDamage;
+            if (bonus > 0)
+                foreach (var move in e.moves)
+                    if (move.damage > 0) move.damage += bonus;
+            return e;
         }
     }
 }

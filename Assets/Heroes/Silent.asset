@@ -33,3 +33,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2b7bdedfe1754c758a3475651e46f100, type: 2}
   - {fileID: 11400000, guid: 3de3b97a8acde304bb64651cbd3fef13, type: 2}
   - {fileID: 11400000, guid: ed6946c5633b4c689d604185b8430ed7, type: 2}
+  rarePool:
+  - {fileID: 11400000, guid: b8a434424fb54b5eaf9dd1ce0c7bc6ce, type: 2}
+  - {fileID: 11400000, guid: 2091a769f095451f94a768e6d40f3bca, type: 2}
+  description: Stacks Poison that hurts the enemy every turn.
+  legendaryPool:
+  - {fileID: 11400000, guid: 96796f2daa3a4f10b88fe06195924e65, type: 2}
+  - {fileID: 11400000, guid: 30cb61fe2a394a7493335d9989a7ba63, type: 2}
+  - {fileID: 11400000, guid: 1eb4e4bf3ca044b1a5dd722db44e89cc, type: 2}

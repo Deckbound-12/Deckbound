@@ -17,6 +17,17 @@ namespace DeckBound.Combat
         public event Action OnChanged;
         public event Action OnReshuffled;
 
+        // Pachetul comun al party-ului: fiecare carte stie deja al cui erou e.
+        public DeckManager(IEnumerable<Card> cards)
+        {
+            foreach (var card in cards)
+            {
+                if (card != null && card.Data != null) drawPile.Add(card);
+            }
+            Shuffle(drawPile);
+            OnChanged?.Invoke();
+        }
+
         public DeckManager(IEnumerable<CardData> deck)
         {
             foreach (var data in deck)

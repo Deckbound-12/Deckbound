@@ -20,6 +20,7 @@ namespace DeckBound.UI
         {
             button = GetComponent<Button>();
             if (nameText != null && hero != null) nameText.text = hero.displayName;
+            RunState.RegisterKnownHero(hero); // eroii din selectie pot fi recrutati pe harta
         }
 
         private void OnEnable()
@@ -34,8 +35,9 @@ namespace DeckBound.UI
 
         private void Select()
         {
-            RunState.StartNew(hero); // run nou: 3 lupte, HP si pachet pastrate intre ele
-            SceneManager.LoadScene(combatScene);
+            RunState.StartNew(hero); // run nou: harta, party si pachet pastrate intre lupte
+            RunUI.CombatSceneName = combatScene;
+            MapScreen.Open();
         }
     }
 }

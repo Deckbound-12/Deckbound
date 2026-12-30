@@ -33,3 +33,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 43d504ae4b8745d994bfb95d1cea751a, type: 2}
   - {fileID: 11400000, guid: ebe89ce3e49046bebb459319ac55338a, type: 2}
   - {fileID: 11400000, guid: cf83c81292884901a9537862e833f53e, type: 2}
+  rarePool:
+  - {fileID: 11400000, guid: 0486796722bd4f29842689396aac97c7, type: 2}
+  - {fileID: 11400000, guid: 1d6cfd85cc8c489892e43279f88848dc, type: 2}
+  description: Uses Mana. Weak at first, devastating later.
+  legendaryPool:
+  - {fileID: 11400000, guid: c84d04ab63c1453a9b2c8a2dceb5bc87, type: 2}
+  - {fileID: 11400000, guid: 11dd0c04dc00429d84bd77275957f865, type: 2}
+  - {fileID: 11400000, guid: d5d0982984d64e269e79fdd56a18e0bb, type: 2}

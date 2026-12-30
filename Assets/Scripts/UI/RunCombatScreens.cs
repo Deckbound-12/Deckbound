@@ -1,11 +1,7 @@
 using System.Collections;
-using System.Collections.Generic;
 using DeckBound.Combat;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace DeckBound.UI
 {
@@ -14,17 +10,20 @@ namespace DeckBound.UI
     {
         [SerializeField] private float delayAfterCombat = 1f;
         [SerializeField] private float rewardCardScale = 0.75f;
-        [SerializeField] private float rewardCardSpacing = 360f;
 
         private CombatManager combat;
         private RectTransform canvas;
-        private TMP_Text banner;
+        private Encounter encounter;
 
         private void Start()
         {
             combat = FindFirstObjectByType<CombatManager>();
             canvas = RunUI.FindCanvas();
+            // UI-ul (mana de carti, barele) se deseneaza peste eroi si inamic, nu sub ei.
+            var rootCanvas = canvas.GetComponent<Canvas>();
+            if (rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay) rootCanvas.sortingOrder = Mathf.Max(rootCanvas.sortingOrder, 100);
             combat.OnCombatEnded += HandleCombatEnded;
+            encounter = RunState.CurrentOrDefaultEncounter(); // il tinem minte: dupa victorie RunState il sterge
             CreateBanner();
         }
 
@@ -35,15 +34,11 @@ namespace DeckBound.UI
 
         private void CreateBanner()
         {
-            var fight = RunState.CurrentFight;
-            if (fight == null) return;
+            string kind = encounter.isBoss ? "BOSS" : encounter.isElite ? "ELITE" : "Fight";
+            string label = $"Floor {RunState.Floor + 1}  ·  {kind}  ·  {encounter.enemyName}";
+            var color = encounter.isBoss ? new Color(1f, 0.45f, 0.35f) : encounter.isElite ? new Color(1f, 0.65f, 0.25f) : RunUI.Gold;
 
-            string label = fight.isBoss
-                ? $"BOSS  ·  {fight.enemyName}"
-                : $"Fight {RunState.FightIndex + 1}/{RunState.FightCount}  ·  {fight.enemyName}";
-
-            banner = RunUI.CreateText(canvas, label, 40, fight.isBoss ? new Color(1f, 0.45f, 0.35f) : RunUI.Gold,
-                Vector2.zero, new Vector2(900, 70));
+            var banner = RunUI.CreateText(canvas, label, 40, color, Vector2.zero, new Vector2(1100, 70));
             var rect = banner.rectTransform;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
@@ -62,59 +57,28 @@ namespace DeckBound.UI
         private IEnumerator ShowAfterDelay(CombatState result)
         {
             yield return new WaitForSeconds(delayAfterCombat);
+            RunUI.HideCombatants(); // sprite-urile din lume se deseneaza peste Canvas
 
             if (result == CombatState.Defeat) ShowEnd(false);
-            else if (RunState.IsLastFight) ShowEnd(true);
+            else if (encounter.isBoss) ShowEnd(true);
             else ShowReward();
         }
 
-        // Victorie intr-o lupta normala: alegi o carte (sau sari peste) si treci la urmatoarea lupta.
+        // Victorie: alegi o carte (elitele dau carti rare) sau sari peste, apoi inapoi pe harta.
         private void ShowReward()
         {
             var overlay = RunUI.CreateOverlay("Reward", canvas, new Color(0f, 0f, 0f, 0.85f));
-            var title = RunUI.CreateText(overlay, "Victory!", 90, RunUI.Gold, new Vector2(0, 400), new Vector2(1200, 120));
-            title.fontStyle = FontStyles.Bold;
+            RunUI.CreateTitle(overlay, encounter.isElite ? "Elite Defeated!" : "Victory!", 400, RunUI.Gold);
+            string text = encounter.isElite ? "The elite drops a rare card. Choose one to add to your deck." : "Choose a card to add to your deck.";
+            RunUI.CreateText(overlay, text, 34, RunUI.Bone, new Vector2(0, 300), new Vector2(1400, 60));
 
-            var hero = combat.Hero;
-            int heal = Mathf.RoundToInt(hero.MaxHp * RunState.HealAfterFightPercent);
-            RunUI.CreateText(overlay, $"Choose a card to add to your deck.\nYou rest and recover up to {heal} HP before the next fight.",
-                34, RunUI.Bone, new Vector2(0, 290), new Vector2(1400, 110));
-
-            var rewards = RunState.RollRewards();
-            var prefab = FindFirstObjectByType<CombatUI>()?.CardPrefab;
-            float startX = -(rewards.Count - 1) * rewardCardSpacing / 2f;
-
-            for (int i = 0; i < rewards.Count; i++)
+            NodeScreens.CardRow(overlay, RunState.RollCards(encounter.isElite), rewardCardScale, -10f, card =>
             {
-                var data = rewards[i];
-                var position = new Vector2(startX + i * rewardCardSpacing, -10);
-                if (prefab != null) CreateRewardCard(prefab, overlay, data, position);
-                else RunUI.CreateButton(overlay, data.cardName, position, () => PickReward(data));
-            }
+                RunState.AddCard(card);
+                RunUI.GoToMap();
+            });
 
-            RunUI.CreateButton(overlay, "Skip", new Vector2(0, -400), () => PickReward(null));
-        }
-
-        private void CreateRewardCard(CardView prefab, RectTransform parent, CardData data, Vector2 position)
-        {
-            var view = Instantiate(prefab, parent);
-            var rect = (RectTransform)view.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = position;
-            rect.localRotation = Quaternion.identity;
-            rect.localScale = Vector3.one * rewardCardScale;
-
-            view.Bind(new Card(data), _ => PickReward(data));
-            view.SetPlayable(true);
-            view.gameObject.AddComponent<RewardCardHover>();
-        }
-
-        private void PickReward(CardData card)
-        {
-            RunState.AddCard(card);
-            RunState.AdvanceAfterVictory(combat.Hero.CurrentHp, combat.Hero.MaxHp);
-            RunUI.ReloadCombat();
+            RunUI.CreateButton(overlay, "Skip", new Vector2(0, -420), RunUI.GoToMap);
         }
 
         // Final de run: victorie dupa boss sau infrangere in orice lupta.
@@ -122,21 +86,19 @@ namespace DeckBound.UI
         {
             var overlay = RunUI.CreateOverlay("RunEnd", canvas, won ? new Color(0.05f, 0.04f, 0.02f, 0.92f) : new Color(0.08f, 0f, 0f, 0.92f));
 
-            string heroName = combat.Hero.DisplayName;
             string title = won ? "The Crypt Is Cleansed" : "Defeat";
             string body = won
-                ? $"{heroName} defeated the {RunState.CurrentFight?.enemyName ?? "boss"} and survived all {RunState.FightCount} fights."
-                : $"{heroName} fell in fight {RunState.FightIndex + 1} of {RunState.FightCount}.";
-            int deckSize = RunState.Deck != null ? RunState.Deck.Count : 0;
+                ? $"You defeated the {encounter.enemyName}."
+                : $"Your party fell on floor {RunState.Floor + 1} against the {encounter.enemyName}.";
 
-            var titleText = RunUI.CreateText(overlay, title, 110, won ? RunUI.Gold : new Color(0.85f, 0.2f, 0.15f), new Vector2(0, 220), new Vector2(1600, 160));
-            titleText.fontStyle = FontStyles.Bold;
-            RunUI.CreateText(overlay, $"{body}\nFinal deck: {deckSize} cards.", 38, RunUI.Bone, new Vector2(0, 70), new Vector2(1400, 130));
+            RunUI.CreateTitle(overlay, title, 220, won ? RunUI.Gold : RunUI.Blood, 110);
+            RunUI.CreateText(overlay, $"{body}\nFights won: {RunState.EncountersWon}   ·   Party: {RunState.Party.Count}   ·   Final deck: {RunState.Deck.Count} cards",
+                36, RunUI.Bone, new Vector2(0, 70), new Vector2(1500, 130));
 
             RunUI.CreateButton(overlay, won ? "Play Again" : "Try Again", new Vector2(0, -90), () =>
             {
                 RunState.Restart();
-                RunUI.ReloadCombat();
+                RunUI.GoToMap();
             });
             RunUI.CreateButton(overlay, "Main Menu", new Vector2(0, -200), RunUI.GoToMenu);
         }

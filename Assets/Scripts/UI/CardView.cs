@@ -65,6 +65,8 @@ namespace DeckBound.UI
             if (manaCostRoot != null) manaCostRoot.SetActive(card.ManaCost > 0);
             if (manaCostText != null) manaCostText.text = card.ManaCost.ToString();
             if (nameText != null) nameText.text = card.Name;
+            // In party: deasupra cartii scrie al cui erou e.
+            SetOwnerLabel(card.Owner != null && RunState.Party.Count > 1 ? card.Owner.DisplayName : null);
             if (descriptionText != null)
             {
                 // Fara bula de mana pe prefab, costul de mana apare in text, ca sa nu fie ascuns.
@@ -117,6 +119,35 @@ namespace DeckBound.UI
             rect.SetParent(transform, true);
             rect.SetAsLastSibling();
             manaCostRoot = bubble;
+        }
+
+        private TMP_Text ownerLabel;
+
+        private void SetOwnerLabel(string owner)
+        {
+            if (string.IsNullOrEmpty(owner))
+            {
+                if (ownerLabel != null) ownerLabel.gameObject.SetActive(false);
+                return;
+            }
+            if (ownerLabel == null)
+            {
+                var rect = new GameObject("Owner (auto)", typeof(RectTransform)).GetComponent<RectTransform>();
+                rect.SetParent(transform, false);
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+                rect.anchoredPosition = new Vector2(0f, 22f);
+                rect.sizeDelta = new Vector2(360f, 44f);
+                ownerLabel = rect.gameObject.AddComponent<TextMeshProUGUI>();
+                ownerLabel.alignment = TextAlignmentOptions.Center;
+                ownerLabel.fontSize = 32;
+                ownerLabel.fontStyle = FontStyles.Bold;
+                ownerLabel.color = new Color(0.93f, 0.78f, 0.42f);
+                ownerLabel.outlineWidth = 0.25f;
+                ownerLabel.outlineColor = Color.black;
+                ownerLabel.raycastTarget = false;
+            }
+            ownerLabel.gameObject.SetActive(true);
+            ownerLabel.text = owner;
         }
 
         public void SetPlayable(bool value)

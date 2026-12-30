@@ -5,10 +5,13 @@ namespace DeckBound.Combat
     public class Card
     {
         public CardData Data { get; }
+        // Eroul din party caruia ii apartine cartea (Focus-ul, lifesteal-ul si animatia sunt ale lui).
+        public Combatant Owner { get; }
 
-        public Card(CardData data)
+        public Card(CardData data, Combatant owner = null)
         {
             Data = data;
+            Owner = owner;
         }
 
         public string Name => Data.cardName;

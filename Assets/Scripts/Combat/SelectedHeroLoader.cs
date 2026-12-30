@@ -8,7 +8,12 @@ namespace DeckBound.Combat
     {
         private void Awake()
         {
-            var hero = HeroSelection.Selected;
+            Apply(HeroSelection.Selected);
+        }
+
+        // Folosit si pentru coechipierii recrutati (copii ale obiectului Hero).
+        public void Apply(HeroData hero)
+        {
             if (hero == null) return;
 
             var combatant = GetComponent<Combatant>();

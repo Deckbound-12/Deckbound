@@ -20,6 +20,7 @@ namespace DeckBound.Combat
         [SerializeField, Min(0.01f)] private float lungeDuration = 0.5f;
 
         private Animator animator;
+        private Combatant self;
         private Vector3 restPosition;
         private float direction = 1f;
         private float offset;
@@ -30,6 +31,7 @@ namespace DeckBound.Combat
         private void Awake()
         {
             animator = GetComponent<Animator>();
+            self = GetComponent<Combatant>();
             restPosition = transform.position;
         }
 
@@ -47,6 +49,15 @@ namespace DeckBound.Combat
             transform.position = restPosition;
         }
 
+        // CombatManager muta eroii cand aseaza party-ul; lunge-ul trebuie sa se intoarca in noul loc.
+        public void SetRestPosition(Vector3 position)
+        {
+            restPosition = position;
+            offset = 0f;
+            lunging = false;
+            transform.position = position;
+        }
+
         private void Update()
         {
             if (lunging) AdvanceLunge(Time.deltaTime);
@@ -55,6 +66,8 @@ namespace DeckBound.Combat
         // Porneste de la inceput, ca o carte jucata imediat dupa alta sa aiba animatia ei.
         private void HandleCardPlayed(Card card)
         {
+            // In party, doar eroul caruia ii apartine cartea ataca.
+            if (card.Owner != null && self != null && card.Owner != self) return;
             animator.Play(AttackState, 0, 0f);
 
             direction = Mathf.Sign(combat.Enemy.transform.position.x - restPosition.x);
