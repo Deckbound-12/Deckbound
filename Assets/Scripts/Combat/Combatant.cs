@@ -3,6 +3,17 @@ using UnityEngine;
 
 namespace DeckBound.Combat
 {
+    // Ce fel de lovitura a primit cineva (pentru numerele care sar din tinta, flash, shake).
+    public enum HitKind
+    {
+        Damage,   // HP pierdut dintr-un atac (rosu)
+        Poison,   // HP pierdut din Poison (verde)
+        Blocked,  // dmg oprit de Armor (albastru)
+        Break,    // Armor distrus de Break (albastru)
+        Dread,    // erou ucis de Dread (mov)
+        Silent,   // fara numar (ex. scheletii care mor odata cu boss-ul)
+    }
+
     // Orice entitate cu HP si armura (erou sau inamic).
     public class Combatant : MonoBehaviour
     {
@@ -26,6 +37,15 @@ namespace DeckBound.Combat
 
         public event Action OnChanged;
         public event Action<Combatant> OnDied;
+
+        // Orice lovitura primita de oricine (erou sau inamic): tinta, felul loviturii, cat.
+        // O asculta CombatFeedback (numere de damage, flash alb, screen shake, animatia de moarte).
+        public static event Action<Combatant, HitKind, int> OnAnyHit;
+
+        private void RaiseHit(HitKind kind, int amount)
+        {
+            if (amount > 0) OnAnyHit?.Invoke(this, kind, amount);
+        }
 
         protected virtual void Awake()
         {
@@ -75,6 +95,8 @@ namespace DeckBound.Combat
             CurrentHp = Mathf.Max(0, CurrentHp - hpLoss);
 
             OnChanged?.Invoke();
+            RaiseHit(HitKind.Blocked, blocked);
+            RaiseHit(HitKind.Damage, hpLoss);
             if (IsDead) OnDied?.Invoke(this);
             return hpLoss;
         }
@@ -97,7 +119,8 @@ namespace DeckBound.Combat
         }
 
         // Pierdere de HP care ignora armura (ex. poison). Returneaza HP-ul pierdut efectiv.
-        public int LoseHp(int amount)
+        // kind spune cum arata numarul care sare din tinta (implicit verde, Poison).
+        public int LoseHp(int amount, HitKind kind = HitKind.Poison)
         {
             if (IsDead || amount <= 0) return 0;
 
@@ -105,6 +128,7 @@ namespace DeckBound.Combat
             CurrentHp -= hpLoss;
 
             OnChanged?.Invoke();
+            RaiseHit(kind, hpLoss);
             if (IsDead) OnDied?.Invoke(this);
             return hpLoss;
         }
@@ -164,6 +188,7 @@ namespace DeckBound.Combat
             int broken = Mathf.Min(Armor, amount);
             Armor -= broken;
             OnChanged?.Invoke();
+            RaiseHit(HitKind.Break, broken);
             return broken;
         }
 

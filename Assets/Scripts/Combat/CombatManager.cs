@@ -366,7 +366,7 @@ namespace DeckBound.Combat
             {
                 if (minion.IsDead || minion.Summoner != dead) continue;
                 AddLog($"{minion.DisplayName} crumbles to dust.");
-                minion.LoseHp(minion.CurrentHp);
+                minion.LoseHp(minion.CurrentHp, HitKind.Silent);
             }
 
             // Frenzy: fiecare inamic ucis intareste cartile eroului cu Frenzy pana la finalul luptei.
@@ -866,7 +866,7 @@ namespace DeckBound.Combat
             {
                 if (!member.IsDoomed) continue;
                 AddLog($"{member.DisplayName} is consumed by Dread! ({member.Dread} Dread > {member.CurrentHp} HP)");
-                member.LoseHp(member.CurrentHp);
+                member.LoseHp(member.CurrentHp, HitKind.Dread);
                 anyDied = true;
             }
             if (anyDied) NotifyChanged();

@@ -7,6 +7,7 @@ namespace DeckBound.Audio
 {
     // Sunete la cartile jucate: fiecare erou are un sunet de atac si unul de aparare.
     // Fiecare inamic are un sunet de atac: Resources/DeckBound/Audio/enemy_<nume>.wav.
+    // Cand moare un inamic: enemy_death.wav (boss-ul: boss_death.wav).
     // Se adauga singur in scena de lupta (nu trebuie pus pe niciun obiect in Unity).
     // Sunetele stau in Assets/Resources/DeckBound/Audio: atk_<erou>.wav si def_<erou>.wav,
     // unde <erou> e numele eroului cu litere mici (bruiser, silent, watcher, wizard).
@@ -36,6 +37,8 @@ namespace DeckBound.Audio
             { "enemy_crypt_knight", 1.0f },
             { "enemy_plague_witch", 0.9f },
             { "enemy_bone_warden",  1.0f },
+            { "enemy_death",        0.9f },
+            { "boss_death",         1.0f },
         };
 
         // Pitch putin diferit la fiecare redare, ca sunetul repetat sa nu para robotic.
@@ -44,6 +47,11 @@ namespace DeckBound.Audio
         private readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
         private CombatManager combat;
         private AudioSource source;
+
+        // Inamicii la care ascultam deja moartea, si cei pentru care sunetul a cantat deja.
+        private readonly HashSet<Enemy> watchedEnemies = new HashSet<Enemy>();
+        private readonly HashSet<Combatant> deathPlayed = new HashSet<Combatant>();
+        private bool bossFight;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -75,6 +83,7 @@ namespace DeckBound.Audio
             if (combat == null) return;
             combat.OnCardPlayed += HandleCardPlayed;
             combat.OnEnemyMove += HandleEnemyMove;
+            combat.OnCombatChanged += WatchEnemies;
         }
 
         private void OnDisable()
@@ -82,6 +91,31 @@ namespace DeckBound.Audio
             if (combat == null) return;
             combat.OnCardPlayed -= HandleCardPlayed;
             combat.OnEnemyMove -= HandleEnemyMove;
+            combat.OnCombatChanged -= WatchEnemies;
+            foreach (var e in watchedEnemies) if (e != null) e.OnDied -= HandleEnemyDied;
+            watchedEnemies.Clear();
+        }
+
+        // Inamicii apar la inceputul luptei si pot fi chemati si pe parcurs (summon),
+        // asa ca la fiecare schimbare ne abonam la moartea celor noi.
+        private void WatchEnemies()
+        {
+            // Retinem de la inceput daca e lupta cu boss-ul (dupa victorie RunState uita lupta).
+            if (watchedEnemies.Count == 0) bossFight = RunState.PendingEncounter != null && RunState.PendingEncounter.isBoss;
+
+            foreach (var e in combat.Enemies)
+            {
+                if (e == null || !watchedEnemies.Add(e)) continue;
+                e.OnDied += HandleEnemyDied;
+            }
+        }
+
+        // Boss-ul (nu si minionii chemati de el) are sunetul lui de moarte, mai lung.
+        private void HandleEnemyDied(Combatant dead)
+        {
+            if (!deathPlayed.Add(dead)) return;
+            bool isBoss = bossFight && dead is Enemy e && e.Summoner == null;
+            Play(Load(isBoss ? "boss_death" : "enemy_death"));
         }
 
         private void HandleCardPlayed(Card card)

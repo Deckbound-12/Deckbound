@@ -69,7 +69,10 @@ namespace DeckBound.UI
         public static RectTransform FindCanvas()
         {
             foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-                if (canvas.isRootCanvas && canvas.gameObject.scene.IsValid()) return (RectTransform)canvas.transform;
+                // Sarim peste canvas-urile care traiesc intre scene (ex. numerele de damage din CombatFeedback),
+                // altfel harta/meniul s-ar construi in ele si n-ar mai primi click-uri.
+                if (canvas.isRootCanvas && canvas.gameObject.scene.IsValid()
+                    && canvas.gameObject.scene.name != "DontDestroyOnLoad") return (RectTransform)canvas.transform;
 
             var go = new GameObject("Canvas (auto)", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;

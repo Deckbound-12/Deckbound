@@ -218,6 +218,8 @@ namespace DeckBound.UI
             foreach (var e in combat.Enemies)
             {
                 if (e == null || !e.IsDead) continue;
+                // Animatia de moarte (CombatFeedback) se ocupa singura de disparitie.
+                if (CombatFeedback.IsPlayingDeath(e)) continue;
                 foreach (var sprite in e.GetComponentsInChildren<SpriteRenderer>())
                 {
                     var c = sprite.color;
