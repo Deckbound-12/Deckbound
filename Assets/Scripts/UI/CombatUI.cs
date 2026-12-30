@@ -89,13 +89,13 @@ namespace DeckBound.UI
         {
             EnsureManaCounter();
             if (heroHealthBar != null) heroHealthBar.SetTarget(combat.Hero);
-            if (enemyHealthBar != null) enemyHealthBar.SetTarget(combat.Enemy);
-            // Barele si etichetele pentru coechipieri se fac din cod.
+            if (enemyHealthBar != null) enemyHealthBar.SetTarget(FirstEnemy);
+            // Barele si etichetele pentru coechipieri si pentru ceilalti inamici se fac din cod.
+            var intent = enemyIntentRoot != null ? enemyIntentRoot : intentDisplay != null ? intentDisplay.gameObject : null;
             if (heroHealthBar != null)
-            {
-                var intent = enemyIntentRoot != null ? enemyIntentRoot : intentDisplay != null ? intentDisplay.gameObject : null;
                 gameObject.AddComponent<PartyCombatView>().Init(combat, heroHealthBar, enemyHealthBar, intent);
-            }
+            if (enemyHealthBar != null)
+                gameObject.AddComponent<EnemyGroupView>().Init(combat, enemyHealthBar, intent);
             Refresh();
         }
 
@@ -115,7 +115,8 @@ namespace DeckBound.UI
             if (discardPileText != null) discardPileText.text = combat.Deck.DiscardPile.Count.ToString();
             if (turnText != null) turnText.text = $"Turn {combat.TurnNumber}";
 
-            if (enemyIntentRoot != null) enemyIntentRoot.SetActive(!over && !combat.Enemy.IsDead);
+            if (enemyIntentRoot != null) enemyIntentRoot.SetActive(!over && !FirstEnemy.IsDead);
+            else if (intentDisplay != null) intentDisplay.gameObject.SetActive(!over && !FirstEnemy.IsDead);
             RefreshIntent();
 
             if (endTurnButton != null) endTurnButton.interactable = playerTurn;
@@ -126,10 +127,13 @@ namespace DeckBound.UI
             if (logText != null) logText.text = string.Join("\n", combat.Log);
         }
 
+        // Bara si intentia din scena sunt ale primului inamic; ceilalti au copii facute de EnemyGroupView.
+        private Enemy FirstEnemy => combat.Enemies.Count > 0 ? combat.Enemies[0] : combat.Enemy;
+
         // Intentia arata mutarea pe care inamicul o va face in tura lui.
         private void RefreshIntent()
         {
-            var move = combat.Enemy.NextMove;
+            var move = FirstEnemy.NextMove;
             if (intentDisplay != null)
             {
                 intentDisplay.Show(move);

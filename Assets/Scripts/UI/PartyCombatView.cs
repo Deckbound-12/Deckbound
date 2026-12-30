@@ -45,7 +45,8 @@ namespace DeckBound.UI
         {
             if (combat == null || firstBar == null) return;
             if (bars.Count < combat.Party.Count) Build();
-            if (!enemyPlaced && combat.State != CombatState.NotStarted) PlaceEnemyBar();
+            // Cu mai multi inamici, barele lor le aseaza EnemyGroupView.
+            if (!enemyPlaced && combat.State != CombatState.NotStarted && combat.Enemies.Count <= 1) PlaceEnemyBar();
             HandleClick();
         }
 
@@ -136,7 +137,9 @@ namespace DeckBound.UI
                 if (member.IsDead) text = $"<color=#888888>{member.DisplayName} (fallen)</color>";
                 else if (showTags)
                 {
-                    if (member == combat.EnemyTarget && combat.State == CombatState.PlayerTurn) text += "  <color=#ff5a4a>TARGETED</color>";
+                    int hits = combat.TimesTargeted(member);
+                    if (hits > 0 && combat.State == CombatState.PlayerTurn)
+                        text += hits > 1 ? $"  <color=#ff5a4a>TARGETED x{hits}</color>" : "  <color=#ff5a4a>TARGETED</color>";
                     if (member == combat.GuardTarget) text += "  <color=#7fb2ff>BLOCK</color>";
                 }
                 // Starea pasivei (Frenzy 2/3, Patience...) pe al doilea rand, mai mic.

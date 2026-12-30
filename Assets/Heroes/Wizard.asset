@@ -34,6 +34,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 43d504ae4b8745d994bfb95d1cea751a, type: 2}
   - {fileID: 11400000, guid: ebe89ce3e49046bebb459319ac55338a, type: 2}
   - {fileID: 11400000, guid: cf83c81292884901a9537862e833f53e, type: 2}
+  - {fileID: 11400000, guid: 64c7b75dcf664d89a25a651c72ca5850, type: 2}
   rarePool:
   - {fileID: 11400000, guid: 0486796722bd4f29842689396aac97c7, type: 2}
   - {fileID: 11400000, guid: 1d6cfd85cc8c489892e43279f88848dc, type: 2}

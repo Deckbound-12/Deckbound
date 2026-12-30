@@ -25,6 +25,8 @@ namespace DeckBound.Combat
         [Min(0)] public int vulnerable; // ture in care inamicul ia +50% dmg
         [Min(0)] public int heal;       // HP recuperat de erou (nu depinde de lovitura)
         [Min(0)] public int manaGain;   // mana primita
+        [Tooltip("Dmg-ul, poison-ul si Vulnerable lovesc toti inamicii, nu doar tinta aleasa.")]
+        public bool hitsAllEnemies;
 
         [Tooltip("Cartea a primit deja upgrade la Campfire (nu mai poate primi altul).")]
         [HideInInspector] public bool upgraded;
@@ -38,10 +40,11 @@ namespace DeckBound.Combat
                 return description;
 
             var sb = new StringBuilder();
-            if (damage > 0) sb.Append($"Deal {damage} damage. ");
+            string all = hitsAllEnemies ? " to ALL enemies" : "";
+            if (damage > 0) sb.Append($"Deal {damage} damage{all}. ");
             if (lifesteal > 0) sb.Append($"Lifesteal {lifesteal}. ");
-            if (poison > 0) sb.Append($"Apply {poison} Poison. ");
-            if (vulnerable > 0) sb.Append($"Apply {vulnerable} Vulnerable. ");
+            if (poison > 0) sb.Append($"Apply {poison} Poison{all}. ");
+            if (vulnerable > 0) sb.Append($"Apply {vulnerable} Vulnerable{all}. ");
             if (focus > 0) sb.Append($"Gain {focus} Focus. ");
             if (armor > 0) sb.Append($"Gain {armor} Armor. ");
             if (heal > 0) sb.Append($"Heal {heal} HP. ");
@@ -86,7 +89,7 @@ namespace DeckBound.Combat
         public static CardData CreateRuntime(string name, CardType type, int cost,
             int damage = 0, int armor = 0, int lifesteal = 0, int poison = 0,
             int focus = 0, int vulnerable = 0, Sprite art = null,
-            int manaCost = 0, int heal = 0, int manaGain = 0)
+            int manaCost = 0, int heal = 0, int manaGain = 0, bool hitsAllEnemies = false)
         {
             var card = CreateInstance<CardData>();
             card.art = art;
@@ -103,6 +106,7 @@ namespace DeckBound.Combat
             card.manaCost = manaCost;
             card.heal = heal;
             card.manaGain = manaGain;
+            card.hitsAllEnemies = hitsAllEnemies;
             return card;
         }
     }

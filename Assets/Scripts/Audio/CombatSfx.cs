@@ -100,9 +100,10 @@ namespace DeckBound.Audio
         private void HandleEnemyMove(EnemyMove move)
         {
             if (move.damage <= 0 && move.poison <= 0 && move.vulnerable <= 0) return;
-            if (combat.Enemy == null) return;
+            var actor = combat.ActingEnemy != null ? combat.ActingEnemy : combat.Enemy;
+            if (actor == null) return;
 
-            string enemyName = combat.Enemy.DisplayName.ToLowerInvariant().Trim().Replace(' ', '_');
+            string enemyName = actor.DisplayName.ToLowerInvariant().Trim().Replace(' ', '_');
             Play(Load($"enemy_{enemyName}") ?? Load("enemy_cultist"));
         }
 

@@ -65,6 +65,11 @@ namespace DeckBound.Combat
             { "Cataclysm",      c => c.damage = 45 },
             { "Mana Well",      c => { c.heal = 3; c.manaGain = 2; } },
             { "Arcane Aegis",   c => { c.armor = 15; c.heal = 4; } },
+            // Cartile care lovesc toti inamicii
+            { "Sweeping Blow",  c => c.damage = 5 },
+            { "Blood Tide",     c => c.lifesteal = 2 },
+            { "Miasma",         c => c.poison = 3 },
+            { "Chain Lightning", c => c.damage = 7 },
         };
 
         // asset original -> copia de Hard (o singura copie per carte, ca dublurile sa fie recunoscute)

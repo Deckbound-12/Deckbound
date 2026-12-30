@@ -20,8 +20,12 @@ namespace DeckBound.Combat
         [SerializeField] private bool keepArmorBetweenTurns = true;
 
         private int moveIndex;
+        private int startMove;
 
         public bool KeepArmorBetweenTurns => keepArmorBetweenTurns;
+
+        // Eroul pe care il ataca tura asta (il alege CombatManager la inceputul turei party-ului).
+        public Combatant Target { get; set; }
 
         // Mutarea pe care o va face in tura lui (ce arata intentia).
         public EnemyMove NextMove => moves.Count > 0 ? moves[moveIndex % moves.Count] : null;
@@ -78,8 +82,28 @@ namespace DeckBound.Combat
             return frames;
         }
 
-        // Pune inamicul luptei curente din run: nume, HP, mutari si cum arata.
-        public void ApplyEncounter(Encounter encounter)
+        // Locul si marimea inamicului in grup (CombatManager il aseaza inainte de ApplyEncounter).
+        public void SetHome(Vector3 localPosition, Vector3 localScale)
+        {
+            SaveVisuals();
+            basePosition = localPosition;
+            baseScale = localScale;
+            transform.localPosition = localPosition;
+            transform.localScale = localScale;
+        }
+
+        private void SaveVisuals()
+        {
+            if (visualsSaved) return;
+            spriteRenderer = GetComponent<SpriteRenderer>();
+            baseScale = transform.localScale;
+            basePosition = transform.localPosition;
+            baseColor = spriteRenderer != null ? spriteRenderer.color : Color.white;
+            visualsSaved = true;
+        }
+
+        // Pune un inamic din lupta curenta: nume, HP, mutari si cum arata.
+        public void ApplyEncounter(EnemySpec encounter)
         {
             if (encounter == null) return;
 
@@ -87,15 +111,9 @@ namespace DeckBound.Combat
             maxHp = Mathf.Max(1, encounter.maxHp);
             keepArmorBetweenTurns = encounter.keepArmorBetweenTurns;
             if (encounter.moves != null && encounter.moves.Count > 0) moves = new List<EnemyMove>(encounter.moves);
+            startMove = encounter.startMove;
 
-            if (!visualsSaved)
-            {
-                spriteRenderer = GetComponent<SpriteRenderer>();
-                baseScale = transform.localScale;
-                basePosition = transform.localPosition;
-                baseColor = spriteRenderer != null ? spriteRenderer.color : Color.white;
-                visualsSaved = true;
-            }
+            SaveVisuals();
             if (attackRoutine != null) { StopCoroutine(attackRoutine); attackRoutine = null; }
             transform.localScale = baseScale * encounter.scale;
             transform.localPosition = basePosition;
@@ -123,7 +141,8 @@ namespace DeckBound.Combat
 
         public override void ResetForCombat()
         {
-            moveIndex = 0;
+            moveIndex = moves.Count > 0 ? startMove % moves.Count : 0;
+            Target = null;
             base.ResetForCombat();
         }
 
