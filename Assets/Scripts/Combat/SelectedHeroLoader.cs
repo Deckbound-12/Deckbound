@@ -11,7 +11,9 @@ namespace DeckBound.Combat
             var hero = HeroSelection.Selected;
             if (hero == null) return;
 
-            GetComponent<Combatant>().SetDisplayName(hero.displayName);
+            var combatant = GetComponent<Combatant>();
+            combatant.SetDisplayName(hero.displayName);
+            combatant.SetMaxHp(hero.maxHp);
             GetComponent<Animator>().runtimeAnimatorController = hero.animatorController;
         }
     }

@@ -33,6 +33,13 @@ namespace DeckBound.Combat
             displayName = value;
         }
 
+        // Folosit de SelectedHeroLoader: fiecare erou are HP-ul lui.
+        public void SetMaxHp(int value)
+        {
+            maxHp = Mathf.Max(1, value);
+            ResetForCombat();
+        }
+
         public virtual void ResetForCombat()
         {
             CurrentHp = maxHp;

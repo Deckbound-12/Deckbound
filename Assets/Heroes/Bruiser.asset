@@ -14,3 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckBound.Combat.HeroData
   displayName: Bruiser
   animatorController: {fileID: 9100000, guid: 39e8666a9b1a407da4af75e69aa8449f, type: 2}
+  maxHp: 50
+  startingDeck:
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 4f82a5b21f0fc00499cb015b6c9743ec, type: 2}
+  - {fileID: 11400000, guid: 4f82a5b21f0fc00499cb015b6c9743ec, type: 2}
+  - {fileID: 11400000, guid: 3f7b394222f11b24fb4513452116796e, type: 2}
+  - {fileID: 11400000, guid: 3f7b394222f11b24fb4513452116796e, type: 2}
+  usesMana: 0

@@ -14,3 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckBound.Combat.HeroData
   displayName: Wizard
   animatorController: {fileID: 9100000, guid: d5d0c77f054a4406811e94c844fd2a31, type: 2}
+  maxHp: 40
+  startingDeck:
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: c3a0cb60275e4eadb8c656697980f1aa, type: 2}
+  - {fileID: 11400000, guid: c3a0cb60275e4eadb8c656697980f1aa, type: 2}
+  - {fileID: 11400000, guid: ffac16b052ee4ab0bf41bb0d44bfc34a, type: 2}
+  - {fileID: 11400000, guid: 43d504ae4b8745d994bfb95d1cea751a, type: 2}
+  - {fileID: 11400000, guid: cf83c81292884901a9537862e833f53e, type: 2}
+  - {fileID: 11400000, guid: ebe89ce3e49046bebb459319ac55338a, type: 2}
+  usesMana: 1

@@ -34,6 +34,12 @@ namespace DeckBound.UI
 
         [Header("Resurse")]
         [SerializeField] private TMP_Text energyText;
+        [Tooltip("Optional: mana curenta / maxima (Wizard).")]
+        [SerializeField] private TMP_Text manaText;
+        [Tooltip("Optional: obiectul care contine iconita + textul de mana. Se ascunde la eroii fara mana.")]
+        [SerializeField] private GameObject manaRoot;
+        [Tooltip("Distanta dintre iconita de energie si contorul de mana creat automat.")]
+        [SerializeField] private float manaCounterSpacing = 15f;
         [SerializeField] private TMP_Text drawPileText;
         [SerializeField] private TMP_Text discardPileText;
         [Tooltip("Optional.")]
@@ -78,6 +84,7 @@ namespace DeckBound.UI
 
         private void Start()
         {
+            EnsureManaCounter();
             if (heroHealthBar != null) heroHealthBar.SetTarget(combat.Hero);
             if (enemyHealthBar != null) enemyHealthBar.SetTarget(combat.Enemy);
             Refresh();
@@ -93,6 +100,8 @@ namespace DeckBound.UI
             RefreshHand();
 
             if (energyText != null) energyText.text = $"{combat.Energy}/{combat.MaxEnergy}";
+            if (manaRoot != null) manaRoot.SetActive(combat.UsesMana);
+            if (manaText != null) manaText.text = $"{combat.Mana}/{combat.MaxMana}";
             if (drawPileText != null) drawPileText.text = combat.Deck.DrawPile.Count.ToString();
             if (discardPileText != null) discardPileText.text = combat.Deck.DiscardPile.Count.ToString();
             if (turnText != null) turnText.text = $"Turn {combat.TurnNumber}";
@@ -132,6 +141,33 @@ namespace DeckBound.UI
                     : intentDefendSprite;
                 if (sprite != null) enemyIntentIcon.sprite = sprite;
             }
+        }
+
+        // Daca Mana Root / Mana Text nu sunt setate in Inspector, contorul de mana se face din cod:
+        // copiem iconita de energie (cu textul ei), o punem dedesubt si ii schimbam imaginea.
+        // Refresh() il ascunde la eroii fara mana.
+        private void EnsureManaCounter()
+        {
+            if (manaText != null || energyText == null) return;
+
+            var energyIcon = energyText.transform.parent as RectTransform;
+            if (energyIcon == null || energyIcon.GetComponent<Canvas>() != null) return;
+
+            var copy = Instantiate(energyIcon.gameObject, energyIcon.parent);
+            copy.name = "Mana (auto)";
+            var rect = (RectTransform)copy.transform;
+            rect.anchoredPosition = energyIcon.anchoredPosition + new Vector2(0f, -(energyIcon.rect.height + manaCounterSpacing));
+
+            var image = copy.GetComponent<Image>();
+            if (image != null)
+            {
+                var sprite = Resources.Load<Sprite>("DeckBound/icon_mana");
+                if (sprite != null) image.sprite = sprite;
+                else image.color = new Color(0.45f, 0.65f, 1f); // fara sprite: energia colorata in albastru
+            }
+
+            manaText = copy.GetComponentInChildren<TMP_Text>(true);
+            manaRoot = copy;
         }
 
         // Refoloseste CardView-urile existente in loc sa le distruga la fiecare refresh.

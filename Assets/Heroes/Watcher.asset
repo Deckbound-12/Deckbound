@@ -14,3 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckBound.Combat.HeroData
   displayName: Watcher
   animatorController: {fileID: 9100000, guid: 0b0221dfd9e943fab021517d4a822b7c, type: 2}
+  maxHp: 60
+  startingDeck:
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 0ee14eeea783a0747bdaacb5c7360189, type: 2}
+  - {fileID: 11400000, guid: 0ee14eeea783a0747bdaacb5c7360189, type: 2}
+  usesMana: 0

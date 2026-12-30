@@ -19,6 +19,11 @@ namespace DeckBound.UI
         [SerializeField] private TMP_Text nameText;
         [SerializeField] private TMP_Text descriptionText;
 
+        [Header("Mana (optional)")]
+        [Tooltip("Bula de mana de pe rama (ex. ManaCost). Se ascunde la cartile fara cost de mana.")]
+        [SerializeField] private GameObject manaCostRoot;
+        [SerializeField] private TMP_Text manaCostText;
+
         [Header("Rame pe tip")]
         [SerializeField] private Sprite attackFrame;
         [SerializeField] private Sprite skillFrame;
@@ -56,8 +61,62 @@ namespace DeckBound.UI
                 if (frame != null) frameImage.sprite = frame;
             }
             if (costText != null) costText.text = card.Cost.ToString();
+            if (manaCostRoot == null && card.ManaCost > 0) CreateManaBubble();
+            if (manaCostRoot != null) manaCostRoot.SetActive(card.ManaCost > 0);
+            if (manaCostText != null) manaCostText.text = card.ManaCost.ToString();
             if (nameText != null) nameText.text = card.Name;
-            if (descriptionText != null) descriptionText.text = Keywords.Highlight(card.Description);
+            if (descriptionText != null)
+            {
+                // Fara bula de mana pe prefab, costul de mana apare in text, ca sa nu fie ascuns.
+                string text = card.Description;
+                if (manaCostRoot == null && card.ManaCost > 0) text = $"Costs {card.ManaCost} Mana. {text}";
+                descriptionText.text = Keywords.Highlight(text);
+            }
+        }
+
+        // Daca prefabul nu are bula de mana, o facem din cod: imaginea card_mana_bubble
+        // pusa pe rama sub bula de energie (la 48,128 px din rama de 400x560), cu o copie a textului de cost.
+        private void CreateManaBubble()
+        {
+            if (frameImage == null) return;
+
+            var bubble = new GameObject("ManaCost (auto)", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)bubble.transform;
+            rect.SetParent(frameImage.rectTransform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(48f / 400f, 1f - 128f / 560f);
+            rect.anchoredPosition = Vector2.zero;
+            float scale = frameImage.rectTransform.rect.width / 400f;
+            rect.sizeDelta = new Vector2(84f, 84f) * scale;
+
+            var image = bubble.GetComponent<Image>();
+            image.raycastTarget = false;
+            var sprite = Resources.Load<Sprite>("DeckBound/card_mana_bubble");
+            if (sprite != null) image.sprite = sprite;
+            else image.color = new Color(0.25f, 0.45f, 0.95f);
+
+            if (costText != null)
+            {
+                var text = Instantiate(costText, rect);
+                text.name = "ManaCostText";
+                text.raycastTarget = false;
+                text.alignment = TextAlignmentOptions.Center;
+                // Textul de cost din prefab are margini mari; fara asta cifra iese in stanga bulei.
+                text.margin = Vector4.zero;
+                var textRect = text.rectTransform;
+                textRect.anchorMin = Vector2.zero;
+                textRect.anchorMax = Vector2.one;
+                textRect.pivot = new Vector2(0.5f, 0.5f);
+                textRect.anchoredPosition = Vector2.zero;
+                textRect.sizeDelta = Vector2.zero;
+                textRect.localRotation = Quaternion.identity;
+                textRect.localScale = Vector3.one;
+                manaCostText = text;
+            }
+
+            // O mutam pe root-ul cartii, ultima, ca sa fie desenata peste arta si rama.
+            rect.SetParent(transform, true);
+            rect.SetAsLastSibling();
+            manaCostRoot = bubble;
         }
 
         public void SetPlayable(bool value)

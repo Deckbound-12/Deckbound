@@ -15,7 +15,7 @@ namespace DeckBound.Combat
         [SerializeField] private Enemy enemy;
 
         [Header("Pachet")]
-        [Tooltip("Daca lista e goala, se foloseste pachetul de start al Bruiser-ului.")]
+        [Tooltip("Pachetul folosit cand eroul ales nu are pachet propriu (sau cand pornesti direct SampleScene). Daca e gol, se foloseste pachetul de start din cod.")]
         [SerializeField] private List<CardData> startingDeck = new List<CardData>();
 
         [Header("Reguli")]
@@ -26,6 +26,16 @@ namespace DeckBound.Combat
         [Tooltip("Pasiva: atacul care consuma Focus face dmg-ul total (carte + Focus) x acest multiplicator. Vulnerable se aplica peste.")]
         [SerializeField, Min(1f)] private float focusReleaseMultiplier = 1.5f;
 
+        [Header("Mana (Wizard)")]
+        [Tooltip("Mana cu care incepe lupta.")]
+        [SerializeField, Min(0)] private int startingMana = 0;
+        [Tooltip("Mana primita la inceputul fiecarei ture. Mana ramasa se pastreaza intre ture.")]
+        [SerializeField, Min(0)] private int manaPerTurn = 1;
+        [Tooltip("Maximul de mana. Wizard-ul scaleaza crescand valoarea asta pe parcursul run-ului.")]
+        [SerializeField, Min(0)] private int maxMana = 5;
+        [Tooltip("Pasiva Arcane Battery: la finalul turei, jumatate din energia nefolosita (rotunjit in jos) devine mana.")]
+        [SerializeField] private bool arcaneBattery = true;
+
         private const int MaxLogLines = 8;
         private readonly List<string> log = new List<string>();
 
@@ -34,6 +44,10 @@ namespace DeckBound.Combat
         public DeckManager Deck { get; private set; }
         public int Energy { get; private set; }
         public int MaxEnergy => energyPerTurn;
+        public int Mana { get; private set; }
+        public int MaxMana => maxMana;
+        // Mana e activa doar pentru eroii care o folosesc (Wizard) sau daca pachetul are carti cu mana.
+        public bool UsesMana { get; private set; }
         public int TurnNumber { get; private set; }
         public CombatState State { get; private set; } = CombatState.NotStarted;
         public IReadOnlyList<string> Log => log;
@@ -63,8 +77,12 @@ namespace DeckBound.Combat
             hero.ResetForCombat();
             enemy.ResetForCombat();
 
-            var deckData = startingDeck.Count > 0 ? startingDeck : StarterDecks.CreateBruiserDeck();
+            var deckData = ChooseStartingDeck();
             Deck = new DeckManager(deckData);
+
+            var selected = HeroSelection.Selected;
+            UsesMana = (selected != null && selected.usesMana) || deckData.Exists(c => c != null && c.manaCost > 0);
+            Mana = UsesMana ? Mathf.Min(startingMana, maxMana) : 0;
             Deck.OnReshuffled += () => AddLog("Discard pile shuffled into the draw pile.");
 
             AddLog($"Combat starts: {hero.DisplayName} vs {enemy.DisplayName}.");
@@ -78,6 +96,7 @@ namespace DeckBound.Combat
             hero.ClearArmor();
             DecayPoison(enemy); // poison-ul aplicat de erou scade la inceputul turei lui
             Energy = energyPerTurn;
+            if (UsesMana) GainMana(manaPerTurn);
             Deck.Draw(cardsPerTurn);
             AddLog($"— Turn {TurnNumber} —");
             NotifyChanged();
@@ -88,6 +107,7 @@ namespace DeckBound.Combat
             return State == CombatState.PlayerTurn
                 && card != null
                 && Energy >= card.Cost
+                && Mana >= card.ManaCost
                 && ContainsInHand(card);
         }
 
@@ -96,6 +116,7 @@ namespace DeckBound.Combat
             if (!CanPlay(card)) return false;
 
             Energy -= card.Cost;
+            Mana -= card.ManaCost;
 
             if (card.Damage > 0)
             {
@@ -138,6 +159,18 @@ namespace DeckBound.Combat
                 AddLog($"{card.Name}: {hero.DisplayName} gains {card.Armor} Armor.");
             }
 
+            if (card.Heal > 0)
+            {
+                int healed = hero.Heal(card.Heal);
+                AddLog($"{card.Name}: {hero.DisplayName} heals {healed} HP.");
+            }
+
+            if (card.ManaGain > 0)
+            {
+                int gained = GainMana(card.ManaGain);
+                AddLog($"{card.Name}: gain {gained} Mana ({Mana}/{maxMana}).");
+            }
+
             Deck.Discard(card);
             OnCardPlayed?.Invoke(card);
 
@@ -148,6 +181,15 @@ namespace DeckBound.Combat
         public void EndPlayerTurn()
         {
             if (State != CombatState.PlayerTurn) return;
+
+            // Arcane Battery: energia ramasa nu se pierde, devine mana.
+            // Primesti jumatate din energia ramasa, rotunjit in jos (ex. 3 energie -> 1 mana).
+            if (UsesMana && arcaneBattery && Energy > 0)
+            {
+                int gained = GainMana(Energy / 2);
+                if (gained > 0) AddLog($"Arcane Battery: {Energy} unused Energy becomes {gained} Mana ({Mana}/{maxMana}).");
+                Energy = 0;
+            }
 
             Deck.DiscardHand();
             StartCoroutine(EnemyTurnRoutine());
@@ -252,6 +294,31 @@ namespace DeckBound.Combat
         private void NotifyChanged()
         {
             OnCombatChanged?.Invoke();
+        }
+
+        // Ordinea: pachetul eroului ales -> pachetul din Inspector -> pachetul din cod.
+        private List<CardData> ChooseStartingDeck()
+        {
+            var selected = HeroSelection.Selected;
+            if (selected != null && selected.startingDeck != null && selected.startingDeck.Count > 0)
+                return new List<CardData>(selected.startingDeck);
+            if (startingDeck.Count > 0) return new List<CardData>(startingDeck);
+            return StarterDecks.CreateBruiserDeck();
+        }
+
+        // Adauga mana fara sa treaca de maxim. Returneaza cata s-a adaugat de fapt.
+        private int GainMana(int amount)
+        {
+            int before = Mana;
+            Mana = Mathf.Clamp(Mana + amount, 0, maxMana);
+            return Mana - before;
+        }
+
+        // Pentru progresia din run (pasiva Arcane Battery: +1 mana maxima la fiecare 3 encountere).
+        public void IncreaseMaxMana(int amount)
+        {
+            maxMana = Mathf.Max(0, maxMana + amount);
+            NotifyChanged();
         }
     }
 }

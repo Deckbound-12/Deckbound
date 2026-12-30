@@ -12,6 +12,8 @@ namespace DeckBound.Combat
         public string cardName = "Card";
         public CardType type = CardType.Attack;
         [Min(0)] public int energyCost = 1;
+        [Tooltip("Cost in mana (cartile de Wizard). 0 = cartea nu foloseste mana si bula de mana e ascunsa.")]
+        [Min(0)] public int manaCost;
         public Sprite art;
 
         [Header("Efecte")]
@@ -21,6 +23,8 @@ namespace DeckBound.Combat
         [Min(0)] public int poison;     // stackuri de poison aplicate inamicului
         [Min(0)] public int focus;      // dmg bonus pentru urmatorul atac al eroului
         [Min(0)] public int vulnerable; // ture in care inamicul ia +50% dmg
+        [Min(0)] public int heal;       // HP recuperat de erou (nu depinde de lovitura)
+        [Min(0)] public int manaGain;   // mana primita
 
         [Tooltip("Daca e gol, descrierea se genereaza din efecte.")]
         [TextArea] public string description;
@@ -37,13 +41,16 @@ namespace DeckBound.Combat
             if (vulnerable > 0) sb.Append($"Apply {vulnerable} Vulnerable. ");
             if (focus > 0) sb.Append($"Gain {focus} Focus. ");
             if (armor > 0) sb.Append($"Gain {armor} Armor. ");
+            if (heal > 0) sb.Append($"Heal {heal} HP. ");
+            if (manaGain > 0) sb.Append($"Gain {manaGain} Mana. ");
             return sb.ToString().Trim();
         }
 
         // Creeaza o carte direct din cod, fara asset in proiect.
         public static CardData CreateRuntime(string name, CardType type, int cost,
             int damage = 0, int armor = 0, int lifesteal = 0, int poison = 0,
-            int focus = 0, int vulnerable = 0, Sprite art = null)
+            int focus = 0, int vulnerable = 0, Sprite art = null,
+            int manaCost = 0, int heal = 0, int manaGain = 0)
         {
             var card = CreateInstance<CardData>();
             card.art = art;
@@ -57,6 +64,9 @@ namespace DeckBound.Combat
             card.poison = poison;
             card.focus = focus;
             card.vulnerable = vulnerable;
+            card.manaCost = manaCost;
+            card.heal = heal;
+            card.manaGain = manaGain;
             return card;
         }
     }

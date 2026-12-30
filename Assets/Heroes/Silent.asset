@@ -14,3 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckBound.Combat.HeroData
   displayName: Silent
   animatorController: {fileID: 9100000, guid: a8005e3d032c4e1ba7f9833b08b54758, type: 2}
+  maxHp: 45
+  startingDeck:
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: e0e27d9acfb7a1a438533dfca50a459f, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 5d9697c26d3399d40bacbba7d7ccb801, type: 2}
+  - {fileID: 11400000, guid: 3de3b97a8acde304bb64651cbd3fef13, type: 2}
+  - {fileID: 11400000, guid: 3de3b97a8acde304bb64651cbd3fef13, type: 2}
+  - {fileID: 11400000, guid: 3de3b97a8acde304bb64651cbd3fef13, type: 2}
+  - {fileID: 11400000, guid: 3de3b97a8acde304bb64651cbd3fef13, type: 2}
+  - {fileID: 11400000, guid: 3f7b394222f11b24fb4513452116796e, type: 2}
+  usesMana: 0

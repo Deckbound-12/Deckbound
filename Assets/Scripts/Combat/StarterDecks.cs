@@ -17,5 +17,23 @@ namespace DeckBound.Combat
             deck.Add(bloodStrike);
             return deck;
         }
+
+        // Cartile speciale ale Wizard-ului. Se adauga peste pachetul Bruiser-ului
+        // (pachetul e comun pentru tot party-ul).
+        public static List<CardData> CreateWizardCards()
+        {
+            return new List<CardData>
+            {
+                // Ieftina, merge din prima tura.
+                CardData.CreateRuntime("Arcane Bolt", CardType.Attack, 1, damage: 7, manaCost: 1),
+                // Sinergie: costa doar energie si umple mana pentru cartile scumpe.
+                CardData.CreateRuntime("Channel", CardType.Skill, 1, manaGain: 2),
+                CardData.CreateRuntime("Mana Shield", CardType.Skill, 1, armor: 6, manaCost: 1),
+                // Drumul de healer.
+                CardData.CreateRuntime("Mend", CardType.Skill, 1, heal: 8, manaCost: 2),
+                // Drumul de damage: inutila la inceput, foarte puternica cand ai strans mana.
+                CardData.CreateRuntime("Meteor", CardType.Attack, 2, damage: 25, manaCost: 4),
+            };
+        }
     }
 }

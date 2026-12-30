@@ -48,6 +48,12 @@ namespace DeckBound.Combat
                 Title = "Vulnerable",
                 Description = "Takes 50% more damage from attacks. Lasts for the given number of turns.",
             },
+            new Keyword
+            {
+                Id = "mana",
+                Title = "Mana",
+                Description = "The Wizard's resource. Some cards cost Mana on top of Energy. You gain 1 Mana at the start of each turn and it carries over between turns, up to your max Mana. Arcane Battery: at the end of your turn, half of your unused Energy (rounded down) turns into Mana.",
+            },
         };
 
         private static Regex pattern;
