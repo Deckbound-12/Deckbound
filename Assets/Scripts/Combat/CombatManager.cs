@@ -58,6 +58,14 @@ namespace DeckBound.Combat
         [Tooltip("Marimea inamicilor cu 3 inamici in lupta.")]
         [SerializeField, Range(0.3f, 1f)] private float enemyScaleThree = 0.7f;
 
+        [Header("Boss")]
+        [Tooltip("Marimea scheletilor chemati de boss in faza 2 (fata de un inamic normal).")]
+        [SerializeField, Range(0.3f, 1f)] private float summonScale = 0.65f;
+        [Tooltip("Cat de mult intra un schelet chemat peste marginea boss-ului / a vecinului (unitati din lume).")]
+        [SerializeField] private float summonOverlap = 0.2f;
+        [Tooltip("Pentru test: pornit direct din SampleScene, lupta e cu boss-ul (Bone Warden).")]
+        [SerializeField] private bool testBossFight = false;
+
         [Header("Mana (Wizard)")]
         [Tooltip("Mana cu care incepe lupta.")]
         [SerializeField, Min(0)] private int startingMana = 0;
@@ -131,6 +139,19 @@ namespace DeckBound.Combat
         public event Action<Card> OnCardPlayed;
         // Un inamic tocmai si-a facut mutarea (folosit pentru sunete/efecte). Inamicul e in ActingEnemy.
         public event Action<EnemyMove> OnEnemyMove;
+        // Un boss a intrat in faza 2 (pentru textul mare de pe ecran).
+        public event Action<Enemy, BossPhase> OnBossPhase;
+
+        private void Awake()
+        {
+            // Test: pornit direct din SampleScene cu "Test Boss Fight" bifat, lupta e cu boss-ul.
+            // In Awake, ca bannerul si ecranul de final (RunCombatScreens) sa stie de la inceput ca e boss.
+            if (testBossFight && !RunState.Active)
+            {
+                RunState.StartNew(HeroSelection.Selected);
+                RunState.SetPendingEncounter(Encounters.Boss());
+            }
+        }
 
         private void Start()
         {
@@ -286,6 +307,12 @@ namespace DeckBound.Combat
             return EnemyOrigin + new Vector3(shift - index * enemySpacingX, y, 0f);
         }
 
+        // Marimea unui inamic in grup (pentru bara lui de HP): scheletii chemati au marimea lor.
+        public float LayoutScaleOf(Enemy e) => e != null && e.Summoner != null ? summonScale : EnemyGroupScale;
+
+        // Boss-ul care a chemat ajutoare ramane mare, la locul lui, cu bara din scena.
+        public bool KeepsSceneBar(Enemy e) => e != null && enemies.Exists(x => x.Summoner == e);
+
         public int AliveEnemyCount()
         {
             int count = 0;
@@ -333,6 +360,14 @@ namespace DeckBound.Combat
         {
             enemiesDefeated++;
             AddLog($"{dead.DisplayName} is defeated!");
+
+            // Cand moare boss-ul, scheletii chemati de el se prabusesc si ei.
+            foreach (var minion in enemies.ToArray())
+            {
+                if (minion.IsDead || minion.Summoner != dead) continue;
+                AddLog($"{minion.DisplayName} crumbles to dust.");
+                minion.LoseHp(minion.CurrentHp);
+            }
 
             // Frenzy: fiecare inamic ucis intareste cartile eroului cu Frenzy pana la finalul luptei.
             if (AliveEnemyCount() > 0)
@@ -565,6 +600,32 @@ namespace DeckBound.Combat
             // Frenzy: +dmg/+armura pentru fiecare inamic ucis in lupta asta, doar pe cartile eroului cu Frenzy.
             int frenzyBonus = PassiveOf(ownerIndex) == HeroPassive.Frenzy ? FrenzyBonus() : 0;
 
+            // Cine avea Armor inainte de carte (pentru Guard Crusher: Vulnerable daca ramane fara Armor).
+            var hadArmor = new List<Enemy>();
+            foreach (var t in targets) if (t.Armor > 0) hadArmor.Add(t);
+
+            // Break: intai distruge Armor-ul (fara Focus/Vulnerable, nu ia din HP), apoi vine dmg-ul cartii.
+            if (card.Data.armorBreak > 0)
+            {
+                int totalBroken = 0;
+                var breaks = new List<string>();
+                foreach (var t in targets)
+                {
+                    int broken = t.BreakArmor(card.Data.armorBreak);
+                    totalBroken += broken;
+                    breaks.Add($"{t.DisplayName} -{broken}");
+                }
+                AddLog($"{owner.DisplayName}: {card.Name} breaks Armor: {string.Join(", ", breaks)}.");
+
+                // Plunder: eroul ia jumatate (rotunjit in sus) din Armor-ul distrus.
+                if (card.Data.stealBrokenArmor && totalBroken > 0)
+                {
+                    int stolen = Mathf.CeilToInt(totalBroken / 2f);
+                    owner.GainArmor(stolen);
+                    AddLog($"{card.Name}: {owner.DisplayName} gains {stolen} Armor.");
+                }
+            }
+
             if (card.Damage > 0)
             {
                 // Focus-ul acumulat de eroul cartii se adauga la acest atac si se consuma (o data, si la cartile pe toti).
@@ -598,6 +659,16 @@ namespace DeckBound.Combat
                     if (t.IsDead) continue;
                     t.AddVulnerable(card.Vulnerable);
                     AddLog($"{card.Name}: {t.DisplayName} is Vulnerable for {t.Vulnerable} turns.");
+                }
+            }
+
+            if (card.Data.vulnerableIfBroken > 0)
+            {
+                foreach (var t in hadArmor)
+                {
+                    if (t.IsDead || t.Armor > 0) continue;
+                    t.AddVulnerable(card.Data.vulnerableIfBroken);
+                    AddLog($"{card.Name}: {t.DisplayName}'s guard is broken! Vulnerable for {t.Vulnerable} turns.");
                 }
             }
 
@@ -649,6 +720,9 @@ namespace DeckBound.Combat
         {
             if (State != CombatState.PlayerTurn) return;
 
+            // Dread: eroul care are mai mult Dread decat HP moare acum, la finalul turei.
+            if (CheckDread() && CheckCombatEnd()) return;
+
             // Arcane Battery: jumatate din energia ramasa (rotunjit in jos) devine mana.
             if (UsesMana && arcaneBattery && Energy > 0)
             {
@@ -681,7 +755,8 @@ namespace DeckBound.Combat
             // Vulnerable de la inamici se aplica la final, dupa scadere (vezi mai jos).
             var pendingVulnerable = new List<KeyValuePair<Combatant, int>>();
             bool first = true;
-            foreach (var e in enemies)
+            // Copie a listei: un boss poate chema inamici noi in timpul turei (ei actioneaza abia tura viitoare).
+            foreach (var e in enemies.ToArray())
             {
                 if (e.IsDead) continue;
                 if (!first && delayBetweenEnemies > 0f)
@@ -759,7 +834,127 @@ namespace DeckBound.Combat
 
             if (move != null && move.vulnerable > 0 && !target.IsDead)
                 pendingVulnerable.Add(new KeyValuePair<Combatant, int>(target, move.vulnerable));
+            if (move != null && move.dread > 0) ApplyDread(e, move, target, hpLoss);
             NotifyChanged();
+        }
+
+        // Dread de la mutarea unui inamic. Un atac blocat complet de Armor nu aplica Dread;
+        // o mutare fara dmg (Terrifying Howl) nu poate fi blocata.
+        private void ApplyDread(Enemy e, EnemyMove move, Combatant target, int hpLoss)
+        {
+            if (move.dreadAllHeroes)
+            {
+                foreach (var member in party) member.AddDread(move.dread);
+                AddLog($"{e.DisplayName} uses {move.moveName}: every hero gains {move.dread} Dread.");
+                return;
+            }
+            if (target == null || target.IsDead) return;
+            if (move.damage > 0 && hpLoss == 0)
+            {
+                AddLog($"{target.DisplayName} fully blocks {move.moveName}: no Dread.");
+                return;
+            }
+            target.AddDread(move.dread);
+            AddLog($"{target.DisplayName} gains {move.dread} Dread ({target.Dread} total, {target.CurrentHp} HP).");
+        }
+
+        // La finalul turei party-ului: eroii cu Dread mai mare decat HP-ul curent mor. Returneaza true daca a murit cineva.
+        private bool CheckDread()
+        {
+            bool anyDied = false;
+            foreach (var member in party)
+            {
+                if (!member.IsDoomed) continue;
+                AddLog($"{member.DisplayName} is consumed by Dread! ({member.Dread} Dread > {member.CurrentHp} HP)");
+                member.LoseHp(member.CurrentHp);
+                anyDied = true;
+            }
+            if (anyDied) NotifyChanged();
+            return anyDied;
+        }
+
+        // Boss-ul a scazut sub pragul fazei 2: cheama scheletii, apoi isi schimba atacurile si sprite-ul.
+        private void CheckBossPhases()
+        {
+            foreach (var e in enemies.ToArray())
+            {
+                var phase = e.PendingPhase;
+                if (phase == null) continue;
+                SummonEnemies(e, phase.summons);
+                e.EnterPhase(phase);
+                AddLog($"{e.DisplayName} is empowered! Its attacks now apply Dread.");
+                OnBossPhase?.Invoke(e, phase);
+            }
+        }
+
+        // Inamicii chemati apar in stanga celui care i-a chemat, pe randul din spate (deasupra mainii de carti),
+        // mai mici, fiecare putin peste marginea vecinului din dreapta.
+        private void SummonEnemies(Enemy summoner, List<EnemySpec> specs)
+        {
+            if (specs == null || specs.Count == 0) return;
+
+            // Boss-ul se deseneaza peste scheletii din spatele lui.
+            SetEnemySorting(summoner, 2);
+            float nextRight = VisibleMinX(summoner, SummonerVisibleFraction) + summonOverlap;
+            int added = 0;
+            foreach (var spec in specs)
+            {
+                if (enemies.Count >= Encounters.MaxEnemies) break;
+                var e = Instantiate(enemy.gameObject, enemy.transform.parent).GetComponent<Enemy>();
+                e.name = $"Summon {++added} ({spec.enemyName})";
+                e.gameObject.SetActive(true);
+
+                var slot = new Vector3(nextRight, EnemyOrigin.y + enemyBackRowY, EnemyOrigin.z);
+                var parent = e.transform.parent;
+                e.SetHome(parent != null ? parent.InverseTransformPoint(slot) : slot, enemyHomeScale * summonScale);
+                SetEnemySorting(e, 1);
+                e.ApplyEncounter(spec);
+                e.ResetForCombat();
+
+                // Acum stim cat de lat e: il mutam ca marginea lui dreapta sa fie la nextRight.
+                e.ShiftHome(new Vector3(nextRight - VisibleMaxX(e), 0f, 0f));
+                nextRight = VisibleMinX(e) + summonOverlap;
+
+                e.Summoner = summoner;
+                e.Target = RandomLivingHero();
+                e.OnDied += HandleEnemyDied;
+                enemies.Add(e);
+                AddLog($"{summoner.DisplayName} summons a {spec.enemyName}!");
+            }
+        }
+
+        // Cadrele au spatiu gol in jur: la un inamic obisnuit partea desenata e cam 55% din jumatatea cadrului, de fiecare parte.
+        private const float VisibleFraction = 0.55f;
+        // Bone Warden isi tine toporul departe in stanga: desenul ajunge la ~90% din jumatatea cadrului.
+        private const float SummonerVisibleFraction = 0.9f;
+
+        private static float VisibleMinX(Enemy e, float fraction = VisibleFraction)
+        {
+            var sprite = e.GetComponentInChildren<SpriteRenderer>();
+            if (sprite == null) return e.transform.position.x - 1f;
+            return sprite.bounds.center.x - sprite.bounds.extents.x * fraction;
+        }
+
+        private static float VisibleMaxX(Enemy e)
+        {
+            var sprite = e.GetComponentInChildren<SpriteRenderer>();
+            if (sprite == null) return e.transform.position.x + 1f;
+            return sprite.bounds.center.x + sprite.bounds.extents.x * VisibleFraction;
+        }
+
+        // Ordinea de desenare a inamicului = cea din scena + extra (mai mare = mai in fata). Il face si vizibil.
+        private void SetEnemySorting(Enemy e, int extra)
+        {
+            var sprites = e.GetComponentsInChildren<SpriteRenderer>();
+            for (int s = 0; s < sprites.Length; s++)
+            {
+                int baseOrder = s < enemyBaseSorting.Length ? enemyBaseSorting[s] : sprites[s].sortingOrder;
+                sprites[s].sortingOrder = baseOrder + extra;
+                var c = sprites[s].color;
+                c.a = 1f;
+                sprites[s].color = c;
+                sprites[s].enabled = true;
+            }
         }
 
         // Poison: la finalul turei, pierde HP cat are stackuri (ignora armura).
@@ -786,6 +981,7 @@ namespace DeckBound.Combat
         // Returneaza true daca lupta s-a terminat.
         private bool CheckCombatEnd()
         {
+            CheckBossPhases();
             if (enemies.Count > 0 && AliveEnemyCount() == 0) return EndCombat(CombatState.Victory, "Victory!");
             if (AliveCount() == 0) return EndCombat(CombatState.Defeat, "Defeat...");
             return false;

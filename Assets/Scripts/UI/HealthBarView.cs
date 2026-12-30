@@ -37,7 +37,12 @@ namespace DeckBound.UI
         [SerializeField] private GameObject vulnerableRoot;
         [SerializeField] private TMP_Text vulnerableText;
 
+        [Header("Dread (se face din cod)")]
+        [Tooltip("Culoarea portiunii de Dread, desenata peste bara de HP de la stanga. Daca trece de capatul HP-ului, eroul e in pericol.")]
+        [SerializeField] private Color dreadColor = new Color(0.5f, 0.2f, 0.85f, 0.85f);
+
         private float targetFill = 1f;
+        private Image dreadFill;
 
         // In party eroii se muta si se micsoreaza, deci iconitele de Focus/Vulnerable puse in scena
         // deasupra eroului solo ar ajunge pe alt erou. Le punem langa bara: Focus deasupra armurii, Vulnerable deasupra poison-ului.
@@ -95,6 +100,13 @@ namespace DeckBound.UI
         private void Update()
         {
             if (fillImage == null) return;
+            // Dread peste HP: portiunia de Dread clipeste.
+            if (dreadFill != null && target != null)
+            {
+                var c = dreadColor;
+                if (target.IsDoomed) c.a *= 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 5f));
+                dreadFill.color = c;
+            }
             fillImage.fillAmount = fillSpeed > 0f
                 ? Mathf.MoveTowards(fillImage.fillAmount, targetFill, fillSpeed * Time.deltaTime)
                 : targetFill;
@@ -119,6 +131,56 @@ namespace DeckBound.UI
 
             if (vulnerableRoot != null) vulnerableRoot.SetActive(target.Vulnerable > 0);
             if (vulnerableText != null) vulnerableText.text = target.Vulnerable.ToString();
+
+            RefreshDread();
+        }
+
+        // Dread = o bara mov peste bara de HP, de la stanga, cat Dread / Max HP.
+        // Daca bara mov trece de capatul celei rosii, Dread > HP: eroul moare la finalul turei.
+        private void RefreshDread()
+        {
+            int dread = target.Dread;
+            if (dread <= 0 && dreadFill == null) return;
+            EnsureDreadFill();
+            if (dreadFill == null) return;
+            dreadFill.gameObject.SetActive(dread > 0);
+            dreadFill.fillAmount = target.MaxHp > 0 ? Mathf.Clamp01((float)dread / target.MaxHp) : 0f;
+        }
+
+        private void EnsureDreadFill()
+        {
+            if (dreadFill != null || fillImage == null) return;
+            var parent = fillImage.transform.parent;
+            // O bara copiata (alt erou) are deja copilul DreadFill.
+            var existing = parent != null ? parent.Find("DreadFill") : null;
+            if (existing != null)
+            {
+                dreadFill = existing.GetComponent<Image>();
+                return;
+            }
+
+            var go = new GameObject("DreadFill", typeof(RectTransform), typeof(Image));
+            go.layer = fillImage.gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            var source = (RectTransform)fillImage.transform;
+            rect.anchorMin = source.anchorMin;
+            rect.anchorMax = source.anchorMax;
+            rect.pivot = source.pivot;
+            rect.anchoredPosition = source.anchoredPosition;
+            rect.sizeDelta = source.sizeDelta;
+            rect.localScale = source.localScale;
+            rect.localRotation = source.localRotation;
+            // Imediat dupa bara rosie: peste ea, dar sub textul cu HP.
+            rect.SetSiblingIndex(fillImage.transform.GetSiblingIndex() + 1);
+
+            dreadFill = go.GetComponent<Image>();
+            dreadFill.sprite = fillImage.sprite;
+            dreadFill.type = Image.Type.Filled;
+            dreadFill.fillMethod = fillImage.fillMethod;
+            dreadFill.fillOrigin = fillImage.fillOrigin;
+            dreadFill.color = dreadColor;
+            dreadFill.raycastTarget = false;
         }
     }
 }

@@ -16,6 +16,9 @@ namespace DeckBound.Combat
         public int Poison { get; private set; }
         public int Focus { get; private set; }       // dmg bonus pentru urmatorul atac
         public int Vulnerable { get; private set; }  // ture ramase cu dmg primit marit
+        public int Dread { get; private set; }       // daca trece de HP la finalul turei party-ului, eroul moare
+        // Dread mai mare decat HP-ul curent: eroul moare la finalul turei, daca nu se vindeca.
+        public bool IsDoomed => !IsDead && Dread > CurrentHp;
 
         // Easy x1.5, Hard x1.25 (vezi Difficulty.cs). Se aplica si eroilor si inamicilor.
         public static float VulnerableMultiplier => Difficulty.VulnerableMultiplier;
@@ -55,6 +58,7 @@ namespace DeckBound.Combat
             Poison = 0;
             Focus = 0;
             Vulnerable = 0;
+            Dread = 0;
             OnChanged?.Invoke();
         }
 
@@ -149,6 +153,25 @@ namespace DeckBound.Combat
         {
             if (Vulnerable == 0 || turns <= 0) return;
             Vulnerable = Mathf.Max(0, Vulnerable - turns);
+            OnChanged?.Invoke();
+        }
+
+        // Break: distruge pana la "amount" Armor, fara sa atinga HP-ul.
+        // Nu e afectat de Vulnerable. Returneaza cat Armor s-a distrus efectiv.
+        public int BreakArmor(int amount)
+        {
+            if (IsDead || amount <= 0 || Armor == 0) return 0;
+            int broken = Mathf.Min(Armor, amount);
+            Armor -= broken;
+            OnChanged?.Invoke();
+            return broken;
+        }
+
+        // Dread se aduna si nu scade in timpul luptei. Doar vindecarea te scoate din pericol.
+        public void AddDread(int amount)
+        {
+            if (IsDead || amount <= 0) return;
+            Dread += amount;
             OnChanged?.Invoke();
         }
 

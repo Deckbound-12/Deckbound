@@ -206,6 +206,9 @@ namespace DeckBound.Combat
         }
 
         // Pentru Play direct din SampleScene, fara harta.
+        // Pentru test (CombatManager.testBossFight): lupta urmatoare e asta.
+        public static void SetPendingEncounter(Encounter encounter) => PendingEncounter = encounter;
+
         public static Encounter CurrentOrDefaultEncounter()
         {
             if (PendingEncounter == null) PendingEncounter = Encounters.Normal(Floor);

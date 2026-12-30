@@ -25,6 +25,12 @@ namespace DeckBound.Combat
         [Min(0)] public int vulnerable; // ture in care inamicul ia +50% dmg
         [Min(0)] public int heal;       // HP recuperat de erou (nu depinde de lovitura)
         [Min(0)] public int manaGain;   // mana primita
+        [Tooltip("Break: distruge pana la atata Armor al inamicului, INAINTE de dmg. Nu ia niciodata din HP.")]
+        [Min(0)] public int armorBreak;
+        [Tooltip("Daca inamicul avea Armor si a ramas fara (dupa Break si dmg), primeste atatea ture de Vulnerable.")]
+        [Min(0)] public int vulnerableIfBroken;
+        [Tooltip("Eroul care joaca cartea primeste Armor egal cu jumatate (rotunjit in sus) din Armor-ul distrus de Break.")]
+        public bool stealBrokenArmor;
         [Tooltip("Dmg-ul, poison-ul si Vulnerable lovesc toti inamicii, nu doar tinta aleasa.")]
         public bool hitsAllEnemies;
 
@@ -41,10 +47,13 @@ namespace DeckBound.Combat
 
             var sb = new StringBuilder();
             string all = hitsAllEnemies ? " to ALL enemies" : "";
+            if (armorBreak > 0) sb.Append($"Break {armorBreak}{all}. ");
             if (damage > 0) sb.Append($"Deal {damage} damage{all}. ");
             if (lifesteal > 0) sb.Append($"Lifesteal {lifesteal}. ");
             if (poison > 0) sb.Append($"Apply {poison} Poison{all}. ");
             if (vulnerable > 0) sb.Append($"Apply {vulnerable} Vulnerable{all}. ");
+            if (vulnerableIfBroken > 0) sb.Append($"If the enemy loses all its Armor, apply {vulnerableIfBroken} Vulnerable. ");
+            if (stealBrokenArmor) sb.Append("Gain half of the Armor broken. ");
             if (focus > 0) sb.Append($"Gain {focus} Focus. ");
             if (armor > 0) sb.Append($"Gain {armor} Armor. ");
             if (heal > 0) sb.Append($"Heal {heal} HP. ");
@@ -57,7 +66,7 @@ namespace DeckBound.Combat
         public bool CanUpgrade => !upgraded;
 
         // Fiecare numar din carte creste cu ~30% (cu un minim, ca si cartile mici sa simta upgrade-ul):
-        // dmg +30% (min +3), armura/poison/focus/heal +30% (min +2), lifesteal +30% (min +1),
+        // dmg +30% (min +3), armura/poison/focus/heal/break +30% (min +2), lifesteal +30% (min +1),
         // Vulnerable +1 tura, mana primita +1. Costurile raman la fel.
         public static int UpgradeAmount(int value, int minimum)
         {
@@ -80,6 +89,7 @@ namespace DeckBound.Combat
             copy.poison += UpgradeAmount(poison, 2);
             copy.focus += UpgradeAmount(focus, 2);
             copy.heal += UpgradeAmount(heal, 2);
+            copy.armorBreak += UpgradeAmount(armorBreak, 2);
             if (vulnerable > 0) copy.vulnerable += 1;
             if (manaGain > 0) copy.manaGain += 1;
             return copy;

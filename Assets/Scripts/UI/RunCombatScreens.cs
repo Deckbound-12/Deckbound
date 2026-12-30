@@ -23,6 +23,7 @@ namespace DeckBound.UI
             var rootCanvas = canvas.GetComponent<Canvas>();
             if (rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay) rootCanvas.sortingOrder = Mathf.Max(rootCanvas.sortingOrder, 100);
             combat.OnCombatEnded += HandleCombatEnded;
+            combat.OnBossPhase += HandleBossPhase;
             encounter = RunState.CurrentOrDefaultEncounter(); // il tinem minte: dupa victorie RunState il sterge
             CreateBanner();
             var relics = RelicBar.Create(canvas);
@@ -31,7 +32,11 @@ namespace DeckBound.UI
 
         private void OnDestroy()
         {
-            if (combat != null) combat.OnCombatEnded -= HandleCombatEnded;
+            if (combat != null)
+            {
+                combat.OnCombatEnded -= HandleCombatEnded;
+                combat.OnBossPhase -= HandleBossPhase;
+            }
         }
 
         private void CreateBanner()
@@ -49,6 +54,40 @@ namespace DeckBound.UI
             banner.outlineWidth = 0.2f;
             banner.outlineColor = Color.black;
             rect.SetAsFirstSibling(); // Hand trebuie sa ramana ultimul copil al Canvas-ului (tooltip-urile)
+        }
+
+        // Boss-ul intra in faza 2: text mare pe ecran cateva secunde (nu blocheaza click-urile).
+        private void HandleBossPhase(Enemy boss, BossPhase phase)
+        {
+            if (string.IsNullOrEmpty(phase.title) && string.IsNullOrEmpty(phase.subtitle)) return;
+            StartCoroutine(ShowPhaseText(phase));
+        }
+
+        private IEnumerator ShowPhaseText(BossPhase phase)
+        {
+            var root = RunUI.CreateRect("BossPhaseText", canvas);
+            RunUI.Stretch(root);
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            // Inaintea mainii de carti: Hand trebuie sa ramana ultimul copil al Canvas-ului (tooltip-urile).
+            var hand = FindFirstObjectByType<HandLayout>();
+            if (hand != null && hand.transform.parent == canvas) root.SetSiblingIndex(hand.transform.GetSiblingIndex());
+
+            var title = RunUI.CreateText(root, phase.title, 72, new Color(0.8f, 0.45f, 1f), new Vector2(0, 230), new Vector2(1700, 100));
+            title.fontStyle = FontStyles.Bold;
+            title.outlineWidth = 0.25f;
+            title.outlineColor = Color.black;
+            var subtitle = RunUI.CreateText(root, phase.subtitle, 32, RunUI.Bone, new Vector2(0, 130), new Vector2(1500, 110));
+            subtitle.outlineWidth = 0.2f;
+            subtitle.outlineColor = Color.black;
+
+            const float fadeIn = 0.3f, hold = 5f, fadeOut = 1f;
+            for (float t = 0f; t < fadeIn; t += Time.deltaTime) { group.alpha = t / fadeIn; yield return null; }
+            group.alpha = 1f;
+            yield return new WaitForSeconds(hold);
+            for (float t = 0f; t < fadeOut; t += Time.deltaTime) { group.alpha = 1f - t / fadeOut; yield return null; }
+            Destroy(root.gameObject);
         }
 
         private void HandleCombatEnded(CombatState result)

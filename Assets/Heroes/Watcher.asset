@@ -38,6 +38,8 @@ MonoBehaviour:
   rarePool:
   - {fileID: 11400000, guid: e7d119fc984549f89b242b39665bc702, type: 2}
   - {fileID: 11400000, guid: 4b0d858d44d04f10b4a3ab8b40e3edd9, type: 2}
+  - {fileID: 11400000, guid: 5418e47dc9c1497c9c1b143e016872ad, type: 2}
+  - {fileID: 11400000, guid: 06b1d724667447a4bbd906386d57f09a, type: 2}
   description: Sturdy fighter. Heals with Lifesteal and blocks a lot.
   legendaryPool:
   - {fileID: 11400000, guid: 983edfc38659433283e2c4191fbacbde, type: 2}

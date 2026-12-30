@@ -22,6 +22,15 @@ namespace DeckBound.Combat
         private int moveIndex;
         private int startMove;
 
+        // Boss: a doua faza (null la inamicii normali) si daca a inceput deja.
+        private BossPhase phaseTwo;
+        public bool InPhaseTwo { get; private set; }
+        // Faza 2 care trebuie pornita acum (HP-ul a scazut sub prag), altfel null. O verifica CombatManager.
+        public BossPhase PendingPhase =>
+            phaseTwo != null && !InPhaseTwo && !IsDead && CurrentHp <= Mathf.FloorToInt(MaxHp * phaseTwo.hpFraction) ? phaseTwo : null;
+        // Inamicul care l-a chemat (scheletii boss-ului), altfel null. Cand boss-ul moare, mor si ei.
+        public Enemy Summoner { get; set; }
+
         public bool KeepArmorBetweenTurns => keepArmorBetweenTurns;
 
         // Eroul pe care il ataca tura asta (il alege CombatManager la inceputul turei party-ului).
@@ -48,6 +57,7 @@ namespace DeckBound.Combat
         private Vector3 baseScale;
         private Vector3 basePosition;
         private Color baseColor;
+        private Color encounterTint = Color.white;
         private bool visualsSaved;
 
         // Unde stau sprite sheet-urile inamicilor (in Assets/Resources).
@@ -112,6 +122,10 @@ namespace DeckBound.Combat
             keepArmorBetweenTurns = encounter.keepArmorBetweenTurns;
             if (encounter.moves != null && encounter.moves.Count > 0) moves = new List<EnemyMove>(encounter.moves);
             startMove = encounter.startMove;
+            phaseTwo = encounter.phaseTwo;
+            InPhaseTwo = false;
+            Summoner = null;
+            encounterTint = encounter.tint;
 
             SaveVisuals();
             if (attackRoutine != null) { StopCoroutine(attackRoutine); attackRoutine = null; }
@@ -153,7 +167,7 @@ namespace DeckBound.Combat
             if (move == null) return 0;
 
             // Atac sau blestem (dmg, poison, vulnerable): animatia de atac. Doar armura: fara animatie.
-            if (move.damage > 0 || move.poison > 0 || move.vulnerable > 0) PlayAttack(target);
+            if (move.AffectsHero) PlayAttack(target);
 
             if (move.armor > 0) GainArmor(move.armor);
             int hpLoss = move.damage > 0 ? target.TakeDamage(move.damage) : 0;
@@ -161,6 +175,61 @@ namespace DeckBound.Combat
 
             moveIndex = (moveIndex + 1) % moves.Count;
             return hpLoss;
+        }
+
+        // Muta inamicul (si locul la care revine dupa atac) cu "worldDelta" unitati din lume.
+        public void ShiftHome(Vector3 worldDelta)
+        {
+            var parent = transform.parent;
+            var local = parent != null ? parent.InverseTransformVector(worldDelta) : worldDelta;
+            basePosition += local;
+            restPosition += local;
+            transform.localPosition = restPosition;
+        }
+
+        // Porneste faza 2: mutari noi (de la prima), sprite-ul "empowered" daca exista, si un puls scurt.
+        public void EnterPhase(BossPhase phase)
+        {
+            if (phase == null) return;
+            InPhaseTwo = true;
+            if (phase.moves != null && phase.moves.Count > 0)
+            {
+                moves = new List<EnemyMove>(phase.moves);
+                moveIndex = 0;
+                startMove = 0;
+            }
+
+            SaveVisuals();
+            var frames = string.IsNullOrEmpty(phase.spriteName) ? new Sprite[0] : LoadIdleFrames(phase.spriteName);
+            if (frames.Length > 0)
+            {
+                if (frameAnimator == null) frameAnimator = GetComponent<SpriteFrameAnimator>();
+                if (frameAnimator == null) frameAnimator = gameObject.AddComponent<SpriteFrameAnimator>();
+                frameAnimator.Play(frames, IdleFramesPerSecond);
+                var attack = LoadAttackFrames(phase.spriteName);
+                if (attack.Length > 0) attackFrames = attack;
+            }
+            else if (spriteRenderer != null)
+            {
+                // Inca nu exista sprite-ul empowered: acelasi sprite, putin inrosit.
+                spriteRenderer.color = baseColor * encounterTint * phase.fallbackTint;
+            }
+
+            if (isActiveAndEnabled) StartCoroutine(Pulse());
+        }
+
+        // Boss-ul se umfla putin si revine (cand intra in faza 2).
+        private System.Collections.IEnumerator Pulse()
+        {
+            var start = transform.localScale;
+            const float duration = 0.6f;
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                float k = Mathf.Sin(t / duration * Mathf.PI); // 0 -> 1 -> 0
+                transform.localScale = start * (1f + 0.12f * k);
+                yield return null;
+            }
+            transform.localScale = start;
         }
 
         // Cadrele de atac + un pas spre tinta, apoi inapoi la locul lui.

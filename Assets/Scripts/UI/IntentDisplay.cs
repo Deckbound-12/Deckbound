@@ -16,6 +16,9 @@ namespace DeckBound.UI
         [SerializeField] private Sprite armorSprite;
         [SerializeField] private Sprite poisonSprite;
         [SerializeField] private Sprite vulnerableSprite;
+        [Tooltip("Optional. Gol = se cauta Resources/DeckBound/icon_dread; daca nici asta nu exista, scrie \"Dread\" langa numar.")]
+        [SerializeField] private Sprite dreadSprite;
+        [SerializeField] private Color dreadColor = new Color(0.78f, 0.55f, 1f);
 
         [Header("Aspect")]
         [SerializeField] private float iconSize = 56f;
@@ -61,12 +64,33 @@ namespace DeckBound.UI
                 if (move.armor > 0) SetEntry(count++, armorSprite, move.armor);
                 if (move.poison > 0) SetEntry(count++, poisonSprite, move.poison);
                 if (move.vulnerable > 0) SetEntry(count++, vulnerableSprite, move.vulnerable);
+                if (move.dread > 0)
+                {
+                    var sprite = DreadSprite();
+                    string label = sprite != null ? move.dread.ToString() : $"{move.dread} Dread";
+                    if (move.dreadAllHeroes) label += " ALL";
+                    SetEntry(count++, sprite, label, dreadColor);
+                }
             }
 
             for (int i = count; i < entries.Count; i++) entries[i].Root.SetActive(false);
         }
 
-        private void SetEntry(int index, Sprite sprite, int value)
+        private bool dreadSpriteLoaded;
+
+        private Sprite DreadSprite()
+        {
+            if (dreadSprite == null && !dreadSpriteLoaded)
+            {
+                dreadSpriteLoaded = true;
+                dreadSprite = Resources.Load<Sprite>("DeckBound/icon_dread");
+            }
+            return dreadSprite;
+        }
+
+        private void SetEntry(int index, Sprite sprite, int value) => SetEntry(index, sprite, value.ToString(), textColor);
+
+        private void SetEntry(int index, Sprite sprite, string value, Color color)
         {
             while (entries.Count <= index) entries.Add(CreateEntry());
 
@@ -74,7 +98,10 @@ namespace DeckBound.UI
             entry.Root.SetActive(true);
             entry.Icon.sprite = sprite;
             entry.Icon.enabled = sprite != null;
-            entry.Value.text = value.ToString();
+            // Fara iconita, nu lasam loc gol in fata textului.
+            entry.Icon.gameObject.SetActive(sprite != null);
+            entry.Value.text = value;
+            entry.Value.color = color;
         }
 
         private Entry CreateEntry()

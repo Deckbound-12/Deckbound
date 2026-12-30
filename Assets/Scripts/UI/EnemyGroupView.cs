@@ -40,6 +40,21 @@ namespace DeckBound.UI
             canvas = enemyBar != null ? enemyBar.GetComponentInParent<Canvas>() : null;
             hand = FindFirstObjectByType<HandLayout>();
             combat.OnCombatChanged += Refresh;
+            // Locul din scena, salvat inainte ca PartyCombatView sa urce bara boss-ului.
+            SaveHome();
+        }
+
+        private void SaveHome()
+        {
+            if (homeSaved || firstBar == null) return;
+            homeSaved = true;
+            barHome = firstBar.transform.position;
+            barHomeScale = firstBar.transform.localScale;
+            if (firstIntent != null)
+            {
+                intentHome = firstIntent.transform.position;
+                intentHomeScale = firstIntent.transform.localScale;
+            }
         }
 
         private void OnDestroy()
@@ -65,22 +80,18 @@ namespace DeckBound.UI
 
         private void Build()
         {
-            if (!homeSaved)
-            {
-                homeSaved = true;
-                barHome = firstBar.transform.position;
-                barHomeScale = firstBar.transform.localScale;
-                if (firstIntent != null)
-                {
-                    intentHome = firstIntent.transform.position;
-                    intentHomeScale = firstIntent.transform.localScale;
-                }
-            }
+            SaveHome();
 
-            // Stergem copiile vechi (lupta repornita in aceeasi scena).
+            // Stergem copiile vechi (lupta repornita in aceeasi scena, sau boss-ul a chemat ajutoare).
             for (int i = 1; i < bars.Count; i++) if (bars[i] != null) Destroy(bars[i].gameObject);
             for (int i = 1; i < intents.Count; i++) if (intents[i] != null) Destroy(intents[i]);
-            foreach (var label in labels) if (label != null) Destroy(label.gameObject);
+            foreach (var label in labels)
+            {
+                if (label == null) continue;
+                // Destroy se face abia la finalul frame-ului: o scoatem acum de pe bara, ca sa nu fie copiata si ea.
+                label.transform.SetParent(null, false);
+                Destroy(label.gameObject);
+            }
             bars.Clear();
             intents.Clear();
             intentDisplays.Clear();
@@ -120,7 +131,9 @@ namespace DeckBound.UI
                 // Fiecare bara sta deasupra inamicului ei, micsorata ca el.
                 // Un inamic singur ramane cu bara din scena (PartyCombatView o urca la elite si boss).
                 if (!group) continue;
-                float scale = combat.EnemyGroupScale;
+                // Boss-ul care a chemat ajutoare isi pastreaza bara (deja urcata deasupra lui).
+                if (combat.KeepsSceneBar(enemies[i])) continue;
+                float scale = combat.LayoutScaleOf(enemies[i]);
                 Vector3 slot = enemies[i].transform.position;
                 Place(bar.transform, barHome, barHomeScale, slot, scale);
                 if (intent != null) Place(intent.transform, intentHome, intentHomeScale, slot, scale);
@@ -188,9 +201,10 @@ namespace DeckBound.UI
                 {
                     if (showTargets && e == combat.TargetEnemy) text = "<color=#ffd24a>TARGET</color>";
                     var move = e.NextMove;
-                    bool hits = move != null && (move.damage > 0 || move.poison > 0 || move.vulnerable > 0);
-                    if (showWho && hits && e.Target != null)
-                        text += (text.Length > 0 ? "  " : "") + $"<size=22><color=#ff8a7a>-> {e.Target.DisplayName}</color></size>";
+                    bool hits = move != null && move.AffectsHero;
+                    string who = move != null && move.dreadAllHeroes ? "ALL" : e.Target != null ? e.Target.DisplayName : null;
+                    if (showWho && hits && who != null)
+                        text += (text.Length > 0 ? "  " : "") + $"<size=22><color=#ff8a7a>-> {who}</color></size>";
                 }
                 if (i < labels.Count && labels[i] != null) labels[i].text = text;
             }

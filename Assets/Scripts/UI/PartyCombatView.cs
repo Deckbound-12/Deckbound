@@ -148,6 +148,14 @@ namespace DeckBound.UI
                     && (combat.State == CombatState.PlayerTurn || combat.State == CombatState.EnemyTurn);
                 string line = showTags || member.IsDead ? text : "";
                 if (showPassive) line = (line.Length > 0 ? line + "\n" : "") + $"<size=20><color=#e8c56a>{passive}</color></size>";
+                // Dread (faza 2 a boss-ului): cat are, si avertisment daca a trecut de HP.
+                if (member.Dread > 0 && !member.IsDead)
+                {
+                    string dread = member.IsDoomed
+                        ? $"<color=#ff5a4a>Dread {member.Dread} > {member.CurrentHp} HP: dies at end of turn!</color>"
+                        : $"<color=#c78cff>Dread {member.Dread} / {member.CurrentHp} HP</color>";
+                    line = (line.Length > 0 ? line + "\n" : "") + $"<size=22>{dread}</size>";
+                }
                 labels[i].text = line;
 
                 var sprite = member.GetComponentInChildren<SpriteRenderer>();

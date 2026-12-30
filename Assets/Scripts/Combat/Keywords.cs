@@ -57,6 +57,18 @@ namespace DeckBound.Combat
             },
             new Keyword
             {
+                Id = "dread",
+                Title = "Dread",
+                Description = "Applied by the Bone Warden in his second phase. Dread builds up and never goes down. If a hero's Dread is higher than their current HP at the end of your turn, that hero dies. Healing keeps you safe, and an attack fully blocked by Armor applies no Dread.",
+            },
+            new Keyword
+            {
+                Id = "break",
+                Title = "Break",
+                Description = "Destroys up to this much of the enemy's Armor before the card deals damage. Break never removes HP and is not increased by Focus or Vulnerable.",
+            },
+            new Keyword
+            {
                 Id = "mana",
                 Title = "Mana",
                 Description = "The Wizard's resource. Some cards cost Mana on top of Energy. You gain 1 Mana at the start of each turn and it carries over between turns, up to your max Mana. Arcane Battery: at the end of your turn, half of your unused Energy (rounded down) turns into Mana.",

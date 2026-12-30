@@ -38,6 +38,8 @@ MonoBehaviour:
   rarePool:
   - {fileID: 11400000, guid: 19c8e9b5e18e4b9bae5b41a64c68d667, type: 2}
   - {fileID: 11400000, guid: 86e054b2c84d43f0b41374e5f25db197, type: 2}
+  - {fileID: 11400000, guid: 5418e47dc9c1497c9c1b143e016872ad, type: 2}
+  - {fileID: 11400000, guid: 03f40ef479404331b4b4f1011ae53864, type: 2}
   description: Builds Focus, then unleashes one devastating hit.
   legendaryPool:
   - {fileID: 11400000, guid: 3997a95afb6b4240891756be40f0098c, type: 2}

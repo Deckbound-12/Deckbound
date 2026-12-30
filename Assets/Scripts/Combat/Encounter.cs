@@ -17,6 +17,28 @@ namespace DeckBound.Combat
         [Min(0.1f)] public float scale = 1f;
         [Tooltip("De la ce mutare incepe (0 = prima). Doi inamici la fel nu mai ataca la fel in aceeasi tura.")]
         [Min(0)] public int startMove;
+
+        // Doar pentru boss: a doua faza (null = inamic normal). Se face din cod, nu din Inspector.
+        [NonSerialized] public BossPhase phaseTwo;
+    }
+
+    // A doua faza a unui boss: cand HP-ul scade la hpFraction din max, isi schimba atacurile,
+    // cheama ajutoare si (daca exista) trece pe sprite-ul "empowered".
+    public class BossPhase
+    {
+        // 0.5 = la jumatate din HP.
+        public float hpFraction = 0.5f;
+        // Mutarile din faza 2 (inlocuiesc complet pattern-ul din faza 1, incep de la prima).
+        public List<EnemyMove> moves = new List<EnemyMove>();
+        // Inamicii chemati la inceputul fazei (apar in stanga boss-ului).
+        public List<EnemySpec> summons = new List<EnemySpec>();
+        // Numele sprite-ului din faza 2: "Bone Warden Empowered" -> Resources/DeckBound/Enemies/enemy_bone_warden_empowered.png
+        // (+ enemy_bone_warden_empowered_attack.png). Daca nu exista, ramane sprite-ul vechi, colorat cu fallbackTint.
+        public string spriteName;
+        public Color fallbackTint = new Color(1f, 0.72f, 0.72f);
+        // Textul mare de pe ecran cand incepe faza.
+        public string title = "";
+        public string subtitle = "";
     }
 
     // O lupta: unul sau mai multi inamici (maxim 3).
@@ -174,8 +196,41 @@ namespace DeckBound.Combat
                 new EnemyMove("Cleave", 18),
                 new EnemyMove("Grave Howl", 6, poison: 4),
             },
+            phaseTwo = BossPhaseTwo(),
         })
         { isBoss = true };
+
+        // Faza 2 a lui Bone Warden (de la 50% HP). Valorile sunt deja date pentru Easy si Hard,
+        // deci nu li se mai adauga +15% dmg de Hard. Dread: vezi Keywords.cs / CombatManager.CheckDread.
+        private static BossPhase BossPhaseTwo()
+        {
+            bool hard = Difficulty.IsHard;
+            var phase = new BossPhase
+            {
+                hpFraction = 0.5f,
+                spriteName = "Bone Warden Empowered",
+                title = "THE BONE WARDEN AWAKENS",
+                subtitle = "His attacks now apply Dread. If a hero's Dread is higher than their HP at the end of your turn, they die.\nHeal to stay alive. An attack fully blocked by Armor applies no Dread.",
+                moves =
+                {
+                    new EnemyMove("Terrifying Howl", 0, dread: hard ? 5 : 3, dreadAllHeroes: true),
+                    new EnemyMove("Doom Cleave", hard ? 16 : 14, dread: hard ? 6 : 4),
+                    new EnemyMove("Soul Shatter", hard ? 10 : 9, vulnerable: 1, dread: hard ? 5 : 3),
+                    new EnemyMove("Bone Wall", 0, armor: 15),
+                },
+            };
+            // Easy: 1 schelet, Hard: 2. Prima lor mutare e Take Aim (doar armura), ca sa nu loveasca din prima tura.
+            int count = hard ? 2 : 1;
+            for (int i = 0; i < count; i++) phase.summons.Add(SummonedSkeleton());
+            return phase;
+        }
+
+        // Scheletul chemat de boss: Bone Archer mai mic, 15 HP (la fel in Easy si Hard).
+        private static EnemySpec SummonedSkeleton() => new EnemySpec
+        {
+            enemyName = "Bone Archer", maxHp = 15, startMove = 1,
+            moves = { new EnemyMove("Volley", 3, vulnerable: 1), new EnemyMove("Take Aim", 0, armor: 3), new EnemyMove("Piercing Shot", 6) },
+        };
 
         public static Encounter Normal(int floor, string avoidName = null)
         {

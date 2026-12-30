@@ -70,6 +70,12 @@ namespace DeckBound.Combat
             { "Blood Tide",     c => c.lifesteal = 2 },
             { "Miasma",         c => c.poison = 3 },
             { "Chain Lightning", c => c.damage = 7 },
+            // Cartile cu Break (distrug Armor-ul inamicului)
+            { "Breakthrough",   c => c.armorBreak = 8 },
+            { "Guard Crusher",  c => c.armorBreak = 12 },
+            { "Plunder",        c => c.armorBreak = 8 },
+            { "Corrosive Spit", c => { c.armorBreak = 6; c.poison = 3; } },
+            { "Arcane Rupture", c => { c.armorBreak = 8; c.damage = 4; } },
         };
 
         // asset original -> copia de Hard (o singura copie per carte, ca dublurile sa fie recunoscute)
